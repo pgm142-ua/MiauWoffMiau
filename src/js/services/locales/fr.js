@@ -356,6 +356,10 @@ export default {
   par_report_prefix: 'Famille de {child} : {text}',
   par_context_fmt: 'Famille ({child})',
   par_sent_toast: '✅ Alerte familiale envoyée à l’établissement.',
+  par_help_title: 'Besoin d’aide urgente en dehors des heures scolaires ?',
+  par_help_desc: 'Si l’enfant est en danger immédiat ou si vous avez besoin d’une écoute gratuite 24 h/24 :',
+  par_help_900: '900 018 018 · Harcèlement scolaire (gratuit, 24 h/24)',
+  par_help_112: '112 · Urgences (danger immédiat)',
 
   calm_badge: 'Coin Calme',
   calm_inhale: 'Inspire doucement…',

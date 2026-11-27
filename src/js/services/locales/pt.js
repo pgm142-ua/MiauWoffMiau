@@ -356,6 +356,10 @@ export default {
   par_report_prefix: 'Família de {child}: {text}',
   par_context_fmt: 'Família ({child})',
   par_sent_toast: '✅ Aviso da família enviado à escola.',
+  par_help_title: 'Precisa de ajuda urgente fora do horário escolar?',
+  par_help_desc: 'Se o menor estiver em perigo imediato ou precisar de apoio gratuito 24 h:',
+  par_help_900: '900 018 018 · Apoio contra o bullying (grátis, 24 h)',
+  par_help_112: '112 · Emergências (perigo imediato)',
 
   calm_badge: 'Canto da Calma',
   calm_inhale: 'Inspira devagar…',

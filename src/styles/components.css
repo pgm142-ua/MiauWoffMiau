@@ -850,6 +850,55 @@
   color: var(--text);
 }
 
+.helpline-card {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--peach-t);
+  border: 2px solid var(--peach);
+  color: var(--text);
+}
+
+.helpline-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.helpline-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.helpline-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.helpline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.helpline-btn {
+  text-decoration: none;
+}
+
+.helpline-btn-urgent {
+  background: var(--peach);
+  color: #FFFFFF;
+  border-color: var(--peach);
+}
+
+.helpline-btn-urgent:hover {
+  filter: brightness(0.92);
+}
+
 .gear-toggle,
 .pill-option {
   padding: 10px 12px;

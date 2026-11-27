@@ -356,6 +356,10 @@ export default {
   par_report_prefix: 'Familie von {child}: {text}',
   par_context_fmt: 'Familie ({child})',
   par_sent_toast: '✅ Familienmeldung an die Schule gesendet.',
+  par_help_title: 'Brauchen Sie außerhalb der Schulzeiten dringend Hilfe?',
+  par_help_desc: 'Wenn das Kind in akuter Gefahr ist oder Sie kostenlose 24-Stunden-Beratung brauchen:',
+  par_help_900: '900 018 018 · Mobbing-Hilfetelefon (kostenlos, 24 h)',
+  par_help_112: '112 · Notruf (akute Gefahr)',
 
   calm_badge: 'Ruhe-Ecke',
   calm_inhale: 'Atme langsam ein…',

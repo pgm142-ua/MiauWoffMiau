@@ -356,6 +356,10 @@ export default {
   par_report_prefix: 'Família de {child}: {text}',
   par_context_fmt: 'Família ({child})',
   par_sent_toast: '✅ Avís de família enviat al centre.',
+  par_help_title: 'Necessites ajuda urgent fora de l’horari escolar?',
+  par_help_desc: 'Si el menor està en perill immediat o necessites orientació gratuïta les 24 h:',
+  par_help_900: '900 018 018 · Assetjament escolar (gratuït, 24 h)',
+  par_help_112: '112 · Emergències (perill immediat)',
 
   calm_badge: 'Racó de Calma',
   calm_inhale: 'Agafa aire a poc a poc…',

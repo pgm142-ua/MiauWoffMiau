@@ -775,10 +775,10 @@ window.CONTIGO_STORIES_DATA = {
       "actorPrefix": "US-FA",
       "priority": "Should",
       "release": "R1",
-      "status": "Parcial",
-      "statusDetail": "el teléfono 900 018 018 y 112 solo aparecen en #urgent-help-alert del cuestionario y en el texto de #screen-feedback, no directamente en #screen-parents",
-      "assignee": "Sin asignar",
-      "isAvailable": true,
+      "status": "Implementado",
+      "statusDetail": "tarjeta accesible #parents-helpline-card en #screen-parents con enlaces rápidos tel:900018018 y tel:112 traducida a los 7 idiomas",
+      "assignee": "Aitor García Medina",
+      "isAvailable": false,
       "story": "Como familia que consulta la aplicación en un momento de preocupación, quiero ver directamente en #screen-parents y en la confirmación los teléfonos gratuitos de ayuda contra el acoso (900 018 018) y emergencias (112), para saber a quién acudir fuera del horario escolar si la situación es grave.",
       "acceptanceCriteria": [
         "1. Dado que accedo a #screen-parents, cuando consulto la pantalla o su confirmación de envío, entonces dispongo de una tarjeta visible y accesible con el teléfono contra el acoso escolar (900 018 018) y emergencias (112) y enlace rápido si el menor está en peligro inmediato."

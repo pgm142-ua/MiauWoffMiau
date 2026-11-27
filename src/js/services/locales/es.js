@@ -356,6 +356,10 @@ export default {
   par_report_prefix: 'Familia de {child}: {text}',
   par_context_fmt: 'Familia ({child})',
   par_sent_toast: '✅ Aviso de familia enviado al centro.',
+  par_help_title: '¿Necesitas ayuda urgente fuera del horario escolar?',
+  par_help_desc: 'Si el menor está en peligro inmediato o necesitas orientación gratuita las 24 h:',
+  par_help_900: '900 018 018 · Acoso escolar (gratis, 24 h)',
+  par_help_112: '112 · Emergencias (peligro inmediato)',
 
   calm_badge: 'Rincón de Calma',
   calm_inhale: 'Coge aire despacio…',
