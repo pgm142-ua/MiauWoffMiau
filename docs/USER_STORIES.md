@@ -73,7 +73,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   3. **Dado** que tengo activada **Lectura Fácil** o **TEA / Sin animaciones**, **cuando** toco cualquier tarjeta, **entonces** cada opción muestra texto ultra corto, alto contraste y retroalimentación sin animaciones bruscas.
 
 ##### `US-ED-12` · Reconstrucción guiada de hechos concretos (Rutina + Tarjetas `Sí / No / No lo sé`) en lugar de «¿Por qué pasa?»
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (rutina diaria y escenas individuales con respuestas Sí/No/No lo sé sin bloquear el envío) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `EN PROGRESO` (rutina diaria y escenas individuales con respuestas Sí/No/No lo sé; pendiente de revisión integral) | **Asignado a:** Copilot
 - **Historia:** Como **estudiante con discapacidad que no sabe deducir por qué está mal**, quiero que la app me haga preguntas muy cortas sobre cuándo empezó en mi rutina del día y escenas concretas con botones `Sí`, `No` y `No lo sé`, para dar pistas reales al profesor sin bloquearme si no sé contestar.
 - **Criterios de aceptación:**
   1. **Dado** que supero el paso de sensaciones y quiero seguir dando pistas, **cuando** entro en la exploración guiada, **entonces** primero elijo en una **rutina visual del día** cuándo empezó (*antes de llegar*, *entrada*, *clase*, *recreo/patio*, *pasillo/baño*, *comedor*, *salida*, *no lo sé*) y después recorro micro-tarjetas de una sola pregunta por pantalla con pictograma ARASAAC y TTS.
@@ -116,7 +116,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   3. **Dado** que activo el modo `sorda`, **cuando** el sistema emite cualquier confirmación o toast, **entonces** se muestra en la franja visual superior (`#visual-alert-strip`) sin reproducir audio.
 
 ##### `US-ED-02` · Persistencia de perfil de accesibilidad y enrutado inteligente tras Paso 0B
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (preferencias persistidas en la sesión y rutas inteligentes para CAA, lectura fácil y TEA) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `EN PROGRESO` (perfil de accesibilidad guardado en el dispositivo y recomendaciones de modo; pendiente de revisi?n integral) | **Asignado a:** Copilot
 - **Historia:** Como **estudiante con discapacidad que entra de forma recurrente**, quiero que mis preferencias de accesibilidad se recuerden en mi dispositivo y que el sistema me recomiende directamente el Modo Adaptado, exploración guiada o Tablero CAA si seleccioné apoyo cognitivo, TEA o sin habla, para no repetir configuraciones ni perderme entre pasos intermedios.
 - **Criterios de aceptación:**
   1. **Dado** que configuré mis apoyos en Paso 0B o en `#gear-modal`, **cuando** recargo o vuelvo a abrir la aplicación (salvo modo privado/borrado explícito), **entonces** se restauran automáticamente tamaño de fuente, velocidad de voz y apoyos activos.
@@ -252,7 +252,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
 #### EP-05 · Acceso seguro por roles, bandeja multi-dispositivo y triaje urgente
 
 ##### `US-PR-01` · Autenticación institucional y control de acceso por rol (RBAC)
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (acceso docente protegido por código de demostración y rol de sesión) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `EN PROGRESO` (acceso docente protegido por token de demostración y validación en `/api/reports`; falta SSO institucional y RBAC por centro) | **Asignado a:** Copilot
 - **Historia:** Como **docente, orientador/a o miembro de dirección**, quiero iniciar sesión con mi cuenta institucional del centro para acceder únicamente a los avisos que corresponden a mi grupo o competencia, para garantizar la confidencialidad absoluta de los menores.
 - **Criterios de aceptación:**
   1. **Dado** que cualquier persona intenta navegar a `#screen-teacher-panel`, **cuando** no tiene sesión docente autenticada válida, **entonces** el sistema exige inicio de sesión institucional y nunca renderiza avisos de alumnado ni de familias.
@@ -389,7 +389,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   3. **Dado** que se añaden nuevas pantallas en `R1`/`R2` (exploración sin causa, login docente, consulta `SAFE-XXX`), **cuando** se entreguen, **entonces** deben incorporar sus claves en los 7 archivos de `src/js/services/locales/`.
 
 ##### `US-TR-05` · Proxy seguro de IA conversacional y moderación ante crisis
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (chat y relato diario usan endpoints `/api`; la clave permanece en el servidor) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `PENDIENTE DE REVISION` (endpoints `/api/chat` y `/api/daily-story` con detección de crisis y validación; pendiente de revisión final de seguridad) | **Asignado a:** Copilot
 - **Historia:** Como **responsable técnico del proyecto**, quiero centralizar la integración opcional con Gemini en un proxy backend con filtros de seguridad infantil y detección de crisis, para evitar exposición de secretos y respuestas inapropiadas ante menores.
 - **Criterios de aceptación:**
   1. **Dado** que el chatbot usa IA generativa en producción, **cuando** el cliente envía una consulta, **entonces** el navegador llama al backend propio sin poseer ni almacenar ninguna API key de Google AI Studio.

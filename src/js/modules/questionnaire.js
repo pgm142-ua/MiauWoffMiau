@@ -58,7 +58,7 @@ export function initQuestionnaire() {
     );
 
     message(t('q_sent_toast'));
-    put('q-safe-confirm', `Cuestionario enviado. Código seguro: ${code}${isUrgent ? ' · Prioridad crítica' : ''}`);
+    put('q-safe-confirm', t(isUrgent ? 'q_safe_confirm_critical' : 'q_safe_confirm', { code }));
     show('q-safe-confirm', true);
   });
 }

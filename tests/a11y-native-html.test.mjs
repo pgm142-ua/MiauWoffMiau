@@ -134,5 +134,205 @@ test('guided help route includes sensations, routine, and Yes/No/Unknown scenes'
   assert.equal((html.match(/data-guided-answer="no-lo-se"/gi) || []).length >= 5, true);
   assert.match(flowJs, /go\('guided-help'\)/);
   assert.match(flowJs, /btn-send-guided-help/);
-  assert.match(teacherJs, /Malestar sin causa definida/);
+  assert.match(teacherJs, /tp_structured_help_title/);
+});
+
+test('zero window.prompt occurrences across src/js and accessible staff auth gate in index.html', async () => {
+  async function walkJs(dir) {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const files = [];
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        files.push(...(await walkJs(full)));
+      } else if (entry.name.endsWith('.js')) {
+        files.push(full);
+      }
+    }
+    return files;
+  }
+
+  const jsFiles = await walkJs(path.join(ROOT_DIR, 'src/js'));
+  assert.ok(jsFiles.length > 0);
+  for (const file of jsFiles) {
+    const content = await fs.readFile(file, 'utf8');
+    assert.doesNotMatch(
+      content,
+      /\bwindow\.prompt\s*\(/,
+      `Found forbidden window.prompt() in ${path.relative(ROOT_DIR, file)}`
+    );
+  }
+
+  const html = await fs.readFile(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  const teacherSectionMatch = html.match(/<section\b[^>]*\bid="screen-teacher-panel"[\s\S]*?<\/section>\s*<\/main>/i);
+  assert.ok(teacherSectionMatch, 'Expected #screen-teacher-panel section');
+  const teacherSection = teacherSectionMatch[0];
+  assert.match(teacherSection, /<form\b[^>]*\bid="form-teacher-auth"/i);
+  assert.match(teacherSection, /<label\b[^>]*\bfor="teacher-auth-token"/i);
+  assert.match(
+    teacherSection,
+    /<input\b[^>]*\btype="password"[^>]*\bid="teacher-auth-token"[^>]*\bautocomplete="current-password"/i
+  );
+  assert.match(teacherSection, /<p\b[^>]*\bid="teacher-auth-error"[^>]*\baria-live="polite"/i);
+  assert.match(teacherSection, /<button\b[^>]*\bid="btn-teacher-logout"/i);
+  assert.doesNotMatch(teacherSection, /demo:\s*CONTIGO/i, 'Never expose demo password in UI');
+});
+
+test('guided-help toggle buttons have aria-pressed="false" inside <fieldset> with <legend>', async () => {
+  const html = await fs.readFile(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  const guidedMatch = html.match(/<section\b[^>]*\bid="screen-guided-help"[\s\S]*?<\/section>/i);
+  assert.ok(guidedMatch, 'Expected #screen-guided-help section');
+  const guidedHtml = guidedMatch[0];
+
+  const fieldsets = guidedHtml.match(/<fieldset\b[^>]*\bdata-guided-scene="[^"]+"[\s\S]*?<\/fieldset>/gi) || [];
+  assert.equal(fieldsets.length, 5, 'Expected 5 <fieldset> scene groups in #screen-guided-help');
+
+  let totalAnswerButtons = 0;
+  for (const fsHtml of fieldsets) {
+    assert.match(fsHtml, /<legend\b[^>]*>[\s\S]+?<\/legend>/i, `Missing <legend> in guided-scene fieldset: ${fsHtml}`);
+    const answerBtns = fsHtml.match(/<button\b[^>]*\bdata-guided-answer="[^"]+"[^>]*>/gi) || [];
+    assert.equal(answerBtns.length, 3, 'Expected 3 Yes/No/Unknown toggle buttons per fieldset');
+    for (const btn of answerBtns) {
+      assert.match(btn, /\baria-pressed="false"/i, `Missing aria-pressed="false" on guided answer button: ${btn}`);
+    }
+    totalAnswerButtons += answerBtns.length;
+  }
+  assert.equal(totalAnswerButtons, 15, 'Expected 15 guided-help answer toggle buttons total');
+});
+
+test('teacher-panel.js uses semantic CSS class instead of inline #b42318 border', async () => {
+  const [teacherJs, componentsCss] = await Promise.all([
+    fs.readFile(path.join(ROOT_DIR, 'src/js/modules/teacher-panel.js'), 'utf8'),
+    fs.readFile(path.join(ROOT_DIR, 'src/styles/components.css'), 'utf8'),
+  ]);
+
+  assert.doesNotMatch(teacherJs, /#b42318/i, 'Remove inline #b42318 border from teacher-panel.js');
+  assert.match(teacherJs, /report-card-critical/);
+  assert.match(componentsCss, /\.record\.report-card-critical\b/);
+  assert.match(componentsCss, /\.contrast\s+\.record\.report-card-critical\b/);
+});
+
+test('router.js registers guided-help and safe-status in FLOW_STEPS and NAV_TAB_MAP', async () => {
+  const routerJs = await fs.readFile(path.join(ROOT_DIR, 'src/js/core/router.js'), 'utf8');
+  const flowStepsBlock = routerJs.match(/const\s+FLOW_STEPS\s*=\s*\{[\s\S]*?\};/)?.[0] || '';
+  const navTabBlock = routerJs.match(/const\s+NAV_TAB_MAP\s*=\s*\{[\s\S]*?\};/)?.[0] || '';
+
+  assert.match(flowStepsBlock, /'guided-help'\s*:/);
+  assert.match(flowStepsBlock, /'safe-status'\s*:/);
+  assert.match(navTabBlock, /'guided-help'\s*:/);
+  assert.match(navTabBlock, /'safe-status'\s*:/);
+});
+
+test('flow.js shows #adapted-sent-confirm AFTER go("adapted-3")', async () => {
+  const flowJs = await fs.readFile(path.join(ROOT_DIR, 'src/js/modules/flow.js'), 'utf8');
+  const matches = [...flowJs.matchAll(/go\('adapted-3'\);[\s\S]{0,160}show\('adapted-sent-confirm',\s*true\);/g)];
+  assert.equal(matches.length, 2, 'Both immediate-help and guided-help must show #adapted-sent-confirm after go("adapted-3")');
+});
+
+test('every new i18n key exists in all 7 locales (es, ca, en, fr, de, pt, ar)', async () => {
+  const locales = ['es', 'ca', 'en', 'fr', 'de', 'pt', 'ar'];
+  const requiredKeys = [
+    'home_chip_safe_status',
+    'safe_badge',
+    'safe_title',
+    'safe_desc',
+    'safe_code_label',
+    'safe_code_ph',
+    'safe_btn_check',
+    'safe_err_format',
+    'safe_err_not_found',
+    'safe_status_pending',
+    'safe_status_tracking',
+    'safe_status_resolved',
+    'safe_result_normal',
+    'safe_result_critical',
+    'br_imm_title',
+    'br_imm_desc',
+    'feel_5',
+    'feel_5_sub',
+    'feel_6',
+    'feel_6_sub',
+    'c_unk',
+    'c_unk_d',
+    'flow_imm_report',
+    'flow_imm_sender',
+    'flow_imm_last_report',
+    'gh_badge',
+    'gh_title',
+    'gh_desc',
+    'gh_body_title',
+    'gh_body_aria',
+    'gh_sens_pain',
+    'gh_sens_noise',
+    'gh_sens_hide',
+    'gh_sens_heart',
+    'gh_sens_words',
+    'gh_sens_unknown',
+    'gh_sens_none',
+    'gh_when_title',
+    'gh_when_aria',
+    'gh_rot_entrada',
+    'gh_rot_clase',
+    'gh_rot_recreo',
+    'gh_rot_pasillo',
+    'gh_rot_comedor',
+    'gh_rot_salida',
+    'gh_rot_unknown',
+    'gh_scenes_aria',
+    'gh_scenes_title',
+    'gh_scene_burlas',
+    'gh_scene_exclusion',
+    'gh_scene_agresion',
+    'gh_scene_ruido',
+    'gh_scene_movil',
+    'gh_scene_lbl_burlas',
+    'gh_scene_lbl_exclusion',
+    'gh_scene_lbl_agresion',
+    'gh_scene_lbl_ruido',
+    'gh_scene_lbl_movil',
+    'gh_scene_none',
+    'gh_ans_yes',
+    'gh_ans_no',
+    'gh_ans_unknown',
+    'gh_btn_send',
+    'gh_report_fmt',
+    'gh_report_sender',
+    'par_place_label',
+    'par_recipient_label',
+    'par_safe_confirm_prefix',
+    'q_safe_confirm',
+    'q_safe_confirm_critical',
+    'tp_auth_title',
+    'tp_auth_desc',
+    'tp_auth_label',
+    'tp_auth_ph',
+    'tp_auth_submit',
+    'tp_auth_error_empty',
+    'tp_auth_error_invalid',
+    'tp_auth_success',
+    'tp_btn_logout',
+    'tp_logged_out',
+    'tp_status_updated_note',
+    'tp_structured_help_title',
+    'tp_structured_help_guide',
+    'tp_priority_critical',
+    'tp_priority_normal',
+    'api_server_desc',
+  ];
+
+  for (const lang of locales) {
+    const mod = await import(`../src/js/services/locales/${lang}.js`);
+    const dict = mod.default;
+    for (const key of requiredKeys) {
+      assert.equal(
+        typeof dict[key],
+        'string',
+        `Missing i18n key "${key}" in locale ${lang}.js`
+      );
+      assert.ok(
+        dict[key].trim().length > 0,
+        `Empty i18n key "${key}" in locale ${lang}.js`
+      );
+    }
+  }
 });

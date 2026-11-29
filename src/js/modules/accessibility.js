@@ -100,7 +100,7 @@ function extractReadableText(section) {
   };
 
   const candidates = section.querySelectorAll(
-    'h1, .lead, .lead-text, .calma-bubble, .soft-note, #adapted-summary-box, .info-banner, .urgent-alert, .choice-card, .toggle-dis-card, .visual-card, .emotion-card, .question-block legend, #chat-messages .bubble, .record, #full-explanation-panel .soft-box'
+    'h1, h2, .lead, .lead-text, .calma-bubble, .soft-note, .soft-box, #adapted-summary-box, .info-banner, .urgent-alert, .choice-card, .toggle-dis-card, .visual-card, .emotion-card, legend, .guided-scene, #screen-safe-status label, #screen-safe-status button[type="submit"], #safe-status-result, #chat-messages .bubble, .record, #full-explanation-panel .soft-box'
   );
 
   for (const el of candidates) {
@@ -115,6 +115,12 @@ function extractReadableText(section) {
       const desc = el.querySelector('.choice-desc, .check-desc, .visual-sub, .emotion-sub')?.innerText;
       const recommendation = el.querySelector('.choice-recommendation:not(.hidden)')?.innerText;
       pushText([title, desc, recommendation].filter(Boolean).join('. '));
+    } else if (el.matches('.soft-box') && el.querySelector('.guided-scene, fieldset, form')) {
+      const heading = el.querySelector(':scope > .form-label, :scope > h2, :scope > strong')?.innerText;
+      pushText(heading);
+    } else if (el.matches('.guided-scene')) {
+      const q = el.querySelector('legend')?.innerText;
+      pushText(q);
     } else {
       pushText(el.innerText);
     }

@@ -41,15 +41,7 @@ function choose(button) {
     case 'choose-user-type':
       state.role = val;
       if ($('q-user-type')) $('q-user-type').value = val;
-      if (val === 'profesor') {
-        const access = window.prompt('Código de acceso docente (demo: CONTIGO)');
-        if (access !== 'CONTIGO') {
-          message('Acceso no válido. Solo el personal autorizado puede entrar.');
-          return;
-        }
-        sessionStorage.setItem('contigo.staffRole', 'docente');
-        return go('teacher-panel');
-      }
+      if (val === 'profesor') return go('teacher-panel');
       if (val === 'padres') return go('parents');
       return go('2-mode');
     case 'choose-mode':
@@ -65,17 +57,17 @@ function choose(button) {
       if (val === 'cuestionario') return go('questionnaire');
       if (val === 'ayuda-inmediata') {
         const code = addNotice(
-          'Ayuda inmediata: estudiante mal y no sabe explicar por qué.',
+          t('flow_imm_report'),
           state.place || 'patio',
           'guidance',
-          'Ayuda inmediata',
+          t('flow_imm_sender'),
           { priority: 'critica', contextKey: 'role_victim' }
         );
-        uiState.lastReport = 'Ayuda inmediata sin causa definida';
+        uiState.lastReport = t('flow_imm_last_report');
+        go('adapted-3');
         put('adapted-safe-code', code);
         show('adapted-sent-confirm', true);
         say(t('ad3_sent_spoken'));
-        go('adapted-3');
         return;
       }
       return go(state.mode === 'adaptado' ? 'adapted-1' : 'no-adapted');
@@ -210,43 +202,63 @@ export function initFlow() {
   on('btn-speak-for-me', () => say(uiState.lastReport || t('ad3_speak_fallback')));
 
   on('btn-send-guided-help', () => {
-    const sensationLabels = {
-      'me-duele-tripa-cabeza': 'Me duele la tripa o la cabeza',
-      'mucho-ruido-luz': 'Demasiado ruido o luz',
-      'quiero-esconderme': 'Quiere esconderse o irse',
-      'corazon-fuerte': 'Corazón latiendo fuerte',
-      'no-me-salen-palabras': 'No le salen las palabras',
-      'no-lo-se': 'No lo sabe',
+    const sensationKeys = {
+      'me-duele-tripa-cabeza': 'gh_sens_pain',
+      'mucho-ruido-luz': 'gh_sens_noise',
+      'quiero-esconderme': 'gh_sens_hide',
+      'corazon-fuerte': 'gh_sens_heart',
+      'no-me-salen-palabras': 'gh_sens_words',
+      'no-lo-se': 'gh_sens_unknown',
     };
-    const sceneLabels = {
-      'burlas-risas': 'Burlas o risas',
-      exclusion: 'Exclusión',
-      'agresion-cosas': 'Empujones o daño a objetos',
-      'ruido-gente': 'Ruido o mucha gente',
-      'movil-mensajes': 'Problema por móvil o mensajes',
+    const sceneKeys = {
+      'burlas-risas': 'gh_scene_lbl_burlas',
+      exclusion: 'gh_scene_lbl_exclusion',
+      'agresion-cosas': 'gh_scene_lbl_agresion',
+      'ruido-gente': 'gh_scene_lbl_ruido',
+      'movil-mensajes': 'gh_scene_lbl_movil',
     };
-    const answerLabels = { si: 'Sí', no: 'No', 'no-lo-se': 'No lo sé' };
-    const sensations = guidedReport.sensations
-      .map((value) => sensationLabels[value] || value)
-      .join(', ') || 'No indicada';
-    const scenes = Object.entries(guidedReport.scenes)
-      .map(([scene, answer]) => `${sceneLabels[scene] || scene}: ${answerLabels[answer] || answer}`)
-      .join(' · ') || 'No respondida';
-    const routine = guidedReport.routine || 'No lo sabe';
+    const routineKeys = {
+      entrada: 'gh_rot_entrada',
+      clase: 'gh_rot_clase',
+      recreo: 'gh_rot_recreo',
+      pasillo: 'gh_rot_pasillo',
+      comedor: 'gh_rot_comedor',
+      salida: 'gh_rot_salida',
+      'no-lo-se': 'gh_rot_unknown',
+    };
+    const answerKeys = {
+      si: 'gh_ans_yes',
+      no: 'gh_ans_no',
+      'no-lo-se': 'gh_ans_unknown',
+    };
 
-    uiState.lastReport =
-      'Malestar sin causa definida · ' +
-      `Señales: ${sensations} · Rutina: ${routine} · Escenas: ${scenes}`;
+    const sensations =
+      guidedReport.sensations
+        .map((item) => (sensationKeys[item] ? t(sensationKeys[item]) : item))
+        .join(', ') || t('gh_sens_none');
+    const scenes =
+      Object.entries(guidedReport.scenes)
+        .map(([scene, answer]) => {
+          const sLabel = sceneKeys[scene] ? t(sceneKeys[scene]) : scene;
+          const aLabel = answerKeys[answer] ? t(answerKeys[answer]) : answer;
+          return `${sLabel}: ${aLabel}`;
+        })
+        .join(' · ') || t('gh_scene_none');
+    const routine = routineKeys[guidedReport.routine]
+      ? t(routineKeys[guidedReport.routine])
+      : guidedReport.routine || t('gh_rot_unknown');
+
+    uiState.lastReport = t('gh_report_fmt', { sensations, routine, scenes });
     const code = addNotice(
       uiState.lastReport,
       state.place || 'patio',
       'guidance',
-      'Estudiante con discapacidad · Sin causa definida',
+      t('gh_report_sender'),
       { priority: 'normal', structuredHelp: true }
     );
+    go('adapted-3');
     put('adapted-safe-code', code);
     show('adapted-sent-confirm', true);
     say(t('ad3_sent_spoken'));
-    go('adapted-3');
   });
 }

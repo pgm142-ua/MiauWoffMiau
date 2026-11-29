@@ -89,19 +89,199 @@ export const inbox = (read('panel') || defaultInbox).filter((item) => {
 save('diario', diary);
 save('panel', inbox);
 
-let reportApiAvailable = null;
+const SAFE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SAFE_CODE_LENGTH = 6;
 
-async function syncReportToServer(item) {
-  if (reportApiAvailable === false) return;
+export function generateSafeCode() {
+  const chars = [];
+  const bytes =
+    typeof globalThis.crypto?.getRandomValues === 'function'
+      ? globalThis.crypto.getRandomValues(new Uint8Array(SAFE_CODE_LENGTH))
+      : null;
+  for (let i = 0; i < SAFE_CODE_LENGTH; i++) {
+    const idx = bytes
+      ? bytes[i] % SAFE_CODE_ALPHABET.length
+      : Math.floor(Math.random() * SAFE_CODE_ALPHABET.length);
+    chars.push(SAFE_CODE_ALPHABET[idx]);
+  }
+  return `SAFE-${chars.join('')}`;
+}
+
+function getStaffToken(staffToken) {
+  if (typeof staffToken === 'string' && staffToken.trim()) {
+    return staffToken.trim();
+  }
+  try {
+    return sessionStorage.getItem('contigo.staffToken') || '';
+  } catch {
+    return '';
+  }
+}
+
+const pendingSyncQueue = Array.isArray(read('pendingSync')) ? read('pendingSync') : [];
+
+function enqueuePendingSync(item) {
+  if (!item?.id) return;
+  if (!pendingSyncQueue.some((entry) => entry.id === item.id)) {
+    pendingSyncQueue.push(item);
+    save('pendingSync', pendingSyncQueue);
+  }
+}
+
+function removeFromPendingSync(id) {
+  const idx = pendingSyncQueue.findIndex((entry) => entry.id === id);
+  if (idx !== -1) {
+    pendingSyncQueue.splice(idx, 1);
+    save('pendingSync', pendingSyncQueue);
+  }
+}
+
+export function getPendingSyncCount() {
+  return pendingSyncQueue.length;
+}
+
+async function postReportToServer(item) {
   try {
     const response = await fetch('/api/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(item),
     });
-    reportApiAvailable = response.ok;
+    if (response.ok || response.status === 409) {
+      removeFromPendingSync(item.id);
+      return true;
+    }
+    enqueuePendingSync(item);
+    return false;
   } catch {
-    reportApiAvailable = false;
+    enqueuePendingSync(item);
+    return false;
+  }
+}
+
+export async function syncPendingReports() {
+  const snapshot = pendingSyncQueue.slice();
+  for (const item of snapshot) {
+    await postReportToServer(item);
+  }
+  return pendingSyncQueue.length;
+}
+
+async function syncReportToServer(item) {
+  if (pendingSyncQueue.length > 0) {
+    await syncPendingReports();
+  }
+  return postReportToServer(item);
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('online', () => {
+    syncPendingReports();
+  });
+}
+
+export async function fetchServerReports(staffToken) {
+  const token = getStaffToken(staffToken);
+  const headers = { Accept: 'application/json' };
+  if (token) headers['X-Staff-Token'] = token;
+
+  try {
+    const response = await fetch('/api/reports', { method: 'GET', headers });
+    if (response.status === 200) {
+      const data = await response.json().catch(() => ({}));
+      const serverReports = Array.isArray(data?.reports) ? data.reports : [];
+      for (const serverItem of serverReports) {
+        if (!serverItem?.id) continue;
+        const idx = inbox.findIndex((localItem) => localItem.id === serverItem.id);
+        if (idx >= 0) {
+          inbox[idx] = { ...inbox[idx], ...serverItem };
+        } else {
+          inbox.unshift(serverItem);
+        }
+      }
+      save('panel', inbox);
+      updateTeacherBadge();
+      return { ok: true, status: 200, reports: serverReports };
+    }
+    return { ok: false, status: response.status, reports: [] };
+  } catch {
+    return { ok: false, status: 0, reports: [] };
+  }
+}
+
+export async function verifyStaffToken(staffToken) {
+  const token = getStaffToken(staffToken);
+  const headers = { Accept: 'application/json' };
+  if (token) headers['X-Staff-Token'] = token;
+
+  try {
+    const response = await fetch('/api/reports', { method: 'GET', headers });
+    if (response.status === 200) {
+      const data = await response.json().catch(() => ({}));
+      const reports = Array.isArray(data?.reports) ? data.reports : [];
+      return { ok: true, mode: 'server', reports };
+    }
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, status: response.status };
+    }
+    return { ok: false, offline: true };
+  } catch {
+    return { ok: false, offline: true };
+  }
+}
+
+export async function updateReportStatus(id, status, note = '', staffToken) {
+  const normalizedId = String(id || '').trim().toUpperCase();
+  const nowIso = new Date().toISOString();
+  const target = inbox.find((item) => String(item.id || '').toUpperCase() === normalizedId);
+  if (target) {
+    target.status = status;
+    target.updatedAt = nowIso;
+    target.statusHistory = Array.isArray(target.statusHistory) ? target.statusHistory : [];
+    target.statusHistory.push({ status, at: nowIso, note });
+    save('panel', inbox);
+  }
+
+  const token = getStaffToken(staffToken);
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  if (token) headers['X-Staff-Token'] = token;
+
+  try {
+    const response = await fetch('/api/reports', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ id: normalizedId, status, note }),
+    });
+    return { ok: response.ok, status: response.status };
+  } catch {
+    return { ok: false, offline: true };
+  }
+}
+
+export async function clearResolvedReports(staffToken) {
+  for (let i = inbox.length - 1; i >= 0; i--) {
+    if (inbox[i].status === 'resuelto') {
+      inbox.splice(i, 1);
+    }
+  }
+  save('panel', inbox);
+  updateTeacherBadge();
+
+  const token = getStaffToken(staffToken);
+  const headers = { Accept: 'application/json' };
+  if (token) headers['X-Staff-Token'] = token;
+
+  try {
+    const response = await fetch('/api/reports', {
+      method: 'DELETE',
+      headers,
+    });
+    return { ok: response.ok, status: response.status };
+  } catch {
+    return { ok: false, offline: true };
   }
 }
 
@@ -116,7 +296,11 @@ export function addNotice(
   context = '',
   extra = {}
 ) {
-  const code = 'SAFE-' + Math.floor(200 + Math.random() * 799);
+  let code = generateSafeCode();
+  while (inbox.some((item) => item.id === code)) {
+    code = generateSafeCode();
+  }
+  const nowIso = new Date().toISOString();
   inbox.unshift({
     id: code,
     text,
@@ -125,11 +309,11 @@ export function addNotice(
     recipient,
     status: 'pendiente',
     priority: extra.priority || 'normal',
-    createdAt: new Date().toISOString(),
+    createdAt: nowIso,
     statusHistory: [
-      { status: 'pendiente', date: new Date().toISOString(), note: 'Aviso recibido' },
+      { status: 'pendiente', date: nowIso, note: 'Aviso recibido' },
     ],
-    date: new Date().toISOString(),
+    date: nowIso,
     ...extra,
   });
   save('panel', inbox);

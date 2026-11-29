@@ -887,8 +887,23 @@ export async function analyzeDailyStory(storyText, lang = 'es') {
     });
     if (!res.ok) throw new Error('Error ' + res.status);
     const data = await res.json();
-    return normalizeGeminiAnalysis(data.analysis || null, text, normalizedLang);
+    const normalized = normalizeGeminiAnalysis(data?.analysis || null, text, normalizedLang);
+    if (data?.crisis) {
+      return {
+        ...normalized,
+        alertLevel: 'high',
+        crisis: true,
+        source: data.source || 'safety',
+      };
+    }
+    return {
+      ...normalized,
+      crisis: false,
+    };
   } catch {
-    return analyzeDailyStoryLocal(text, normalizedLang);
+    const local = analyzeDailyStoryLocal(text, normalizedLang);
+    return detectCrisis(text)
+      ? { ...local, alertLevel: 'high', crisis: true }
+      : { ...local, crisis: false };
   }
 }
