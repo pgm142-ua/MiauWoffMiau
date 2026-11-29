@@ -175,6 +175,13 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
           context: 'Private student name',
           place: 'hallways',
           recipient: 'guidance',
+          structuredHelp: true,
+          routine: 'pasillo',
+          guidedDetails: {
+            sensations: ['Dolor de cabeza'],
+            routineLabel: 'Pasillo',
+            scenes: [{ question: 'Ruido', answer: 'No lo sé' }],
+          },
         },
       },
       createRes
@@ -193,6 +200,8 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
     assert.equal(lookupRes.body.context, undefined);
     assert.equal(lookupRes.body.place, undefined);
     assert.equal(lookupRes.body.recipient, undefined);
+    assert.equal(lookupRes.body.guidedDetails, undefined);
+    assert.equal(lookupRes.body.routine, undefined);
 
     // GET list without auth -> 401
     const unauthList = createMockRes();
@@ -210,6 +219,13 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
     assert.equal(authList.statusCode, 200);
     assert.equal(authList.body.reports.length, 1);
     assert.equal(authList.body.reports[0].text, 'Secret student report PII');
+    assert.equal(authList.body.reports[0].structuredHelp, true);
+    assert.equal(authList.body.reports[0].routine, 'pasillo');
+    assert.deepEqual(authList.body.reports[0].guidedDetails, {
+      sensations: ['Dolor de cabeza'],
+      routineLabel: 'Pasillo',
+      scenes: [{ question: 'Ruido', answer: 'No lo sé' }],
+    });
 
     // PATCH without auth -> 401
     const unauthPatch = createMockRes();

@@ -34,6 +34,34 @@ function cleanText(value, max = MAX_TEXT_LENGTH) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+function guidedMetadata(body) {
+  const routine = cleanText(body.routine, 20);
+  const observedDate = cleanText(body.observedDate, 10);
+  const metadata = {
+    ...(routine && { routine }),
+    ...(body.source === 'family' && { source: 'family' }),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(observedDate) && { observedDate }),
+  };
+  if (body.structuredHelp !== true) return metadata;
+  const details = body.guidedDetails;
+  if (!details || typeof details !== 'object') return { ...metadata, structuredHelp: true };
+
+  const sensations = Array.isArray(details.sensations)
+    ? details.sensations.slice(0, 6).map((value) => cleanText(value, 160)).filter(Boolean)
+    : [];
+  const scenes = Array.isArray(details.scenes)
+    ? details.scenes.slice(0, 5).map((scene) => ({
+      question: cleanText(scene?.question, 160),
+      answer: cleanText(scene?.answer, 60),
+    })).filter(({ question, answer }) => question && answer)
+    : [];
+  return {
+    ...metadata,
+    structuredHelp: true,
+    guidedDetails: { sensations, scenes, routineLabel: cleanText(details.routineLabel, 120) },
+  };
+}
+
 function normalizeId(value) {
   return cleanText(value, 30).toUpperCase();
 }
@@ -172,13 +200,14 @@ export default function handler(req, res) {
       id,
       status: initialStatus,
       priority: body.priority === 'critica' ? 'critica' : 'normal',
-      place: cleanText(body.place, 30) || 'patio',
+      place: typeof body.place === 'string' ? cleanText(body.place, 30) : 'patio',
       recipient: cleanText(body.recipient, 30) || 'guidance',
       date: cleanText(body.date, 40) || nowIso,
       createdAt: cleanText(body.createdAt, 40) || nowIso,
       updatedAt: nowIso,
       text: rawText,
       context: cleanText(body.context, MAX_CONTEXT_LENGTH),
+      ...guidedMetadata(body),
       statusHistory: normalizeStatusHistory(body.statusHistory, initialStatus, nowIso),
     };
 

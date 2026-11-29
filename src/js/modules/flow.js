@@ -58,10 +58,10 @@ function choose(button) {
       if (val === 'ayuda-inmediata') {
         const code = addNotice(
           t('flow_imm_report'),
-          state.place || 'patio',
+          '',
           'guidance',
           t('flow_imm_sender'),
-          { priority: 'critica', contextKey: 'role_victim' }
+          { priority: 'critica', contextKey: 'role_victim', structuredHelp: true }
         );
         uiState.lastReport = t('flow_imm_last_report');
         go('adapted-3');
@@ -232,29 +232,35 @@ export function initFlow() {
       'no-lo-se': 'gh_ans_unknown',
     };
 
-    const sensations =
-      guidedReport.sensations
-        .map((item) => (sensationKeys[item] ? t(sensationKeys[item]) : item))
-        .join(', ') || t('gh_sens_none');
-    const scenes =
-      Object.entries(guidedReport.scenes)
-        .map(([scene, answer]) => {
-          const sLabel = sceneKeys[scene] ? t(sceneKeys[scene]) : scene;
-          const aLabel = answerKeys[answer] ? t(answerKeys[answer]) : answer;
-          return `${sLabel}: ${aLabel}`;
-        })
-        .join(' · ') || t('gh_scene_none');
-    const routine = routineKeys[guidedReport.routine]
-      ? t(routineKeys[guidedReport.routine])
-      : guidedReport.routine || t('gh_rot_unknown');
+    const sensations = guidedReport.sensations.map((item) => sensationKeys[item] ? t(sensationKeys[item]) : item);
+    const scenes = Object.entries(guidedReport.scenes).map(([scene, answer]) => ({
+      question: sceneKeys[scene] ? t(sceneKeys[scene]) : scene,
+      answer: answerKeys[answer] ? t(answerKeys[answer]) : answer,
+    }));
+    const routine = guidedReport.routine;
+    const routineLabel = routineKeys[routine] ? t(routineKeys[routine]) : routine || t('gh_rot_unknown');
+    const placeByRoutine = {
+      entrada: 'entrance', clase: 'class', recreo: 'patio', pasillo: 'hallways',
+      comedor: 'Comedor', salida: 'entrance',
+    };
 
-    uiState.lastReport = t('gh_report_fmt', { sensations, routine, scenes });
+    uiState.lastReport = t('gh_report_fmt', {
+      sensations: sensations.join(', ') || t('gh_sens_none'),
+      routine: routineLabel,
+      scenes: scenes.map(({ question, answer }) => question + ': ' + answer).join(' · ') || t('gh_scene_none'),
+    });
     const code = addNotice(
       uiState.lastReport,
-      state.place || 'patio',
+      placeByRoutine[routine] || '',
       'guidance',
-      t('gh_report_sender'),
-      { priority: 'normal', structuredHelp: true }
+      'Estudiante con discapacidad · Sin causa definida',
+      { structuredHelp: true, guidedDetails: { sensations, routineLabel, scenes }, routine }
+    );
+    guidedReport.sensations = [];
+    guidedReport.routine = '';
+    guidedReport.scenes = {};
+    all('#screen-guided-help [aria-pressed="true"]').forEach((button) =>
+      button.setAttribute('aria-pressed', 'false')
     );
     go('adapted-3');
     put('adapted-safe-code', code);

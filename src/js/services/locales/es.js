@@ -771,7 +771,7 @@ export default {
   tp_btn_logout: 'Cerrar sesión',
   tp_logged_out: 'Sesión docente cerrada.',
   tp_status_updated_note: 'Actualizado por docente',
-  tp_structured_help_title: 'Malestar sin causa definida',
+  tp_structured_help_title: 'Malestar sin causa identificada',
   tp_structured_help_guide:
     'Pauta segura: acoger sin exigir explicación, ofrecer espacio tranquilo, usar Sí/No/No lo sé y observar el momento y lugar señalado.',
   tp_priority_critical: 'PRIORIDAD CRÍTICA · Revisar ahora',

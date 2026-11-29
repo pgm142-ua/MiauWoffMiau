@@ -96,7 +96,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   3. **Dado** que el sistema identifica posibles causas a partir de mi relato, **cuando** se muestran en pantalla, **entonces** las presenta en **Lectura Fácil** con tarjetas visuales de confirmación (`Sí, es eso` / `No` / `No lo sé`) y permite enviar el aviso estructurado al Panel Docente con código `SAFE-XXX` sin interrogar ni bloquear al estudiante.
 
 ##### `US-PR-09` · Lectura docente de avisos «Sin causa definida» y guía de intervención sin interrogatorio
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `Parcial` (el panel distingue y marca prioridad crítica, pero faltan pistas corporales/rutina completas) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `Implementado` (pistas estructuradas y pauta de acogida en la bandeja de la sesión) | **Asignado a:** Copilot
 - **Historia:** Como **profesor, tutor u orientador que recibe un aviso donde el estudiante no supo explicar el porqué**, quiero ver de forma estructurada sus pistas corporales, momento de la rutina, respuestas `Sí/No/No sé` e historial reciente, junto con una pauta clara de acogida sin interrogatorio, para ayudarlo a regularse y observar la situación real sin aumentar su bloqueo.
 - **Criterios de aceptación:**
   1. **Dado** que entra en `#screen-teacher-panel` un aviso procedente de `US-ED-10`–`US-ED-12`, **cuando** abro su tarjeta, **entonces** distingo claramente la etiqueta **«Malestar sin causa identificada»**, las señales corporales marcadas, el tramo de rutina donde empezó y las respuestas `Sí`/`No`/`No lo sé`.

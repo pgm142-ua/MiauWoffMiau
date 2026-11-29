@@ -52,6 +52,101 @@ async function syncServerReports() {
   }
 }
 
+const RECENT_REPORT_DAYS = 30;
+
+function calendarDay(date) {
+  const time = new Date(date);
+  if (!Number.isFinite(time.getTime())) return '';
+  return [
+    time.getFullYear(),
+    String(time.getMonth() + 1).padStart(2, '0'),
+    String(time.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function observationMatches(item) {
+  const reportedAt = Date.parse(item.date);
+  const day = calendarDay(item.date);
+  return inbox.flatMap((previous) => {
+    const age = reportedAt - Date.parse(previous.date);
+    if (previous === item || !(age >= 0 && age <= RECENT_REPORT_DAYS * 86_400_000)) return [];
+
+    const coincidences = [];
+    if (item.place && previous.place === item.place) coincidences.push('lugar');
+    if (item.routine && item.routine !== 'no-lo-se' && previous.routine === item.routine) {
+      coincidences.push('franja');
+    }
+    if (!coincidences.length) return [];
+    if (day && day === (previous.observedDate || calendarDay(previous.date))) coincidences.push('día');
+    return [{ previous, coincidences }];
+  }).sort((a, b) =>
+    b.coincidences.length - a.coincidences.length || Date.parse(b.previous.date) - Date.parse(a.previous.date)
+  ).slice(0, 5);
+}
+
+function renderGuidedHelp(item, placeLabel, locale) {
+  const details = node('details');
+  details.append(node('summary', 'Ver pistas, coincidencias y pauta de acogida'));
+  const data = item.guidedDetails;
+  if (data) {
+    const fields = node('dl');
+    fields.append(
+      node('dt', 'Señales corporales'),
+      node('dd', data.sensations.join(', ') || 'No indicadas'),
+      node('dt', 'Momento de la rutina'),
+      node('dd', data.routineLabel || 'No indicado'),
+      node('dt', 'Respuestas sobre la situación')
+    );
+    const answers = node('dd');
+    if (data.scenes.length) {
+      const list = node('ul');
+      data.scenes.forEach(({ question, answer }) => list.append(node('li', `${question} · ${answer}`)));
+      answers.append(list);
+    } else {
+      answers.textContent = 'Sin respuestas';
+    }
+    fields.append(answers);
+    details.append(fields);
+  } else {
+    details.append(node('p', 'Pistas del aviso original'), node('p', item.text));
+  }
+
+  details.append(node('h3', 'Coincidencias recientes'));
+  const matches = observationMatches(item);
+  if (matches.length) {
+    details.append(node('p', 'Hipótesis de observación. Las coincidencias no identifican al estudiante ni confirman una causa.'));
+    const list = node('ul');
+    matches.forEach(({ previous, coincidences }) => {
+      const source = previous.source === 'family' ? 'Señal de familia' : 'Aviso previo';
+      const date = previous.observedDate
+        ? `Fecha observada: ${previous.observedDate}`
+        : `Recibido: ${stamp(previous.date, locale)}`;
+      list.append(node('li',
+        `${source} ${previous.id} · ${date} · Coincide en ${coincidences.join(', ')}`
+      ));
+    });
+    details.append(list);
+  } else {
+    details.append(node('p', 'No hay avisos previos con una franja o un lugar coincidente.'));
+  }
+
+  details.append(node('h3', 'Pauta de acogida sin interrogatorio'));
+  const actions = node('ol');
+  const where = item.place ? placeLabel : '';
+  const when = item.routine && item.routine !== 'no-lo-se' ? data?.routineLabel : '';
+  const context = [when, where].filter(Boolean).join(' · ');
+  [
+    'Acércate con calma, valida el malestar y evita insistir con «¿Por qué lloras?» o «¿Por qué estás así?».',
+    'Ofrece un espacio tranquilo y tiempo para regularse.',
+    'Ofrece pictogramas o tarjetas «Sí», «No» y «No lo sé» para que pueda responder a su ritmo.',
+    context
+      ? `Observa discretamente la franja o zona señalada (${context}).`
+      : 'Observa discretamente la franja o zona cuando haya alguna pista que permita situarla.',
+  ].forEach((action) => actions.append(node('li', action)));
+  details.append(actions);
+  return details;
+}
+
 export function setTeacherFilter(nextFilter) {
   uiState.filter = nextFilter;
   drawInbox();
@@ -88,7 +183,7 @@ export function drawInbox() {
 
   for (const item of rows) {
     const recipientLabel = translateRecipient(item.recipient);
-    const placeLabel = translatePlace(item.place);
+    const placeLabel = item.place ? translatePlace(item.place) : 'No indicado';
     const senderLabel = item.contextKey ? t(item.contextKey) : item.context || t('tp_anon_sender');
     const bodyText = item.textKey ? t(item.textKey) : item.text;
 
@@ -109,13 +204,6 @@ export function drawInbox() {
       drawInbox();
     };
 
-    if (item.structuredHelp) {
-      card.append(
-        node('strong', t('tp_structured_help_title')),
-        node('small', t('tp_structured_help_guide'))
-      );
-    }
-
     const priorityEl = node(
       'small',
       item.priority === 'critica' ? t('tp_priority_critical') : t('tp_priority_normal'),
@@ -132,16 +220,21 @@ export function drawInbox() {
         })
       ),
       node('small', t('tp_item_meta', { place: placeLabel, sender: senderLabel })),
-      node('p', bodyText),
-      priorityEl,
-      select
+      priorityEl
     );
+    if (item.structuredHelp) {
+      card.append(node('strong', t('tp_structured_help_title')), renderGuidedHelp(item, placeLabel, locale));
+    } else {
+      card.append(node('p', bodyText));
+    }
+    card.append(select);
     area.append(card);
   }
 
   const counts = new Map();
   inbox.forEach((item) => {
-    const placeLabel = translatePlace(item.place || 'patio');
+    if (!item.place) return;
+    const placeLabel = translatePlace(item.place);
     counts.set(placeLabel, (counts.get(placeLabel) || 0) + 1);
   });
 

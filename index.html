@@ -1402,12 +1402,30 @@
           <div class="form-group">
             <label for="parent-place" class="form-label" data-i18n="par_place_label">Lugar observado</label>
             <select id="parent-place" class="form-control">
+              <option value="">No lo sé / Desde casa</option>
               <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
               <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
               <option value="class" data-i18n="place_class">En clase</option>
+              <option value="Comedor" data-i18n="gh_rot_comedor">Comedor</option>
               <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
               <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="parent-routine" class="form-label">Momento aproximado</label>
+            <select id="parent-routine" class="form-control">
+              <option value="" data-i18n="gh_rot_unknown">No lo sé</option>
+              <option value="entrada" data-i18n="gh_rot_entrada">Entrada</option>
+              <option value="clase" data-i18n="gh_rot_clase">Clase</option>
+              <option value="recreo" data-i18n="gh_rot_recreo">Recreo</option>
+              <option value="pasillo" data-i18n="gh_rot_pasillo">Pasillo / Baño</option>
+              <option value="comedor" data-i18n="gh_rot_comedor">Comedor</option>
+              <option value="salida" data-i18n="gh_rot_salida">Salida</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="parent-observed-date" class="form-label">Fecha observada (opcional)</label>
+            <input id="parent-observed-date" type="date" class="form-control" />
           </div>
           <div class="form-group">
             <label for="parent-recipient" class="form-label" data-i18n="par_recipient_label">Destinatario</label>
