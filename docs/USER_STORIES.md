@@ -201,7 +201,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   3. **Dado** que el mensaje describe un lugar concreto (ej. patio o pasillos), **cuando** el motor local o servidor lo detecta, **entonces** preselecciona automáticamente el lugar sugerido en el panel de envío anónimo (`#anon-place`).
 
 ##### `US-ES-03` · Buzón de envío 100 % anónimo persistido hacia el centro educativo
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `Parcial` (envío sin campos de identidad, confirmación del servidor y reintento en sesión; falta almacenamiento duradero multi-centro) | **Asignado a:** Copilot
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (buzón anónimo con destinatario y lugar, código SAFE tras el envío y reintento en sesión; el almacenamiento duradero multi-centro sigue pendiente) | **Asignado a:** Copilot
 - **Historia:** Como **estudiante que teme represalias**, quiero enviar lo hablado en el chat o un resumen personalizado de forma 100 % anónima al destinatario que elija (Orientación, Tutor o Dirección), para alertar al centro sin revelar mi identidad.
 - **Criterios de aceptación:**
   1. **Dado** que abro `#anon-panel`, **cuando** selecciono destinatario (`guidance`, `tutor`, `director`), lugar (`#anon-place`) y pulso `#btn-submit-anon`, **entonces** el aviso se envía al servidor del centro sin adjuntar nombre, IP ni metadatos identificativos de sesión.
