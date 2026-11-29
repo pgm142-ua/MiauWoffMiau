@@ -314,3 +314,7 @@ export default function handler(req, res) {
 export function __clearReportsForTests() {
   reports.clear();
 }
+
+export function getStoredReportsSnapshot() {
+  return Array.from(reports.values());
+}
