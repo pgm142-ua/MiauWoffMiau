@@ -435,6 +435,7 @@ export default {
   fb_btn_restart: 'Tornar a l’inici',
   fb_meaning: '💛 Com et sents hui: {emotion}',
   fb_summary: '📋 Resum de l’avís enviat al professor: {report}',
+  fb_safe_code: '🔐 Codi de seguiment del teu avís: {code}',
   fb_plan_body:
     '🛡️ Què farà el centre: El teu professor o orientador vigilarà la zona ({place}) de forma discreta sense exposar-te davant dels teus companys.',
   fb_resources:

@@ -22,6 +22,7 @@ export const uiState = {
   modal: '',
   opener: null,
   lastReport: '',
+  lastSafeCode: '',
   filter: 'todos',
 };
 
@@ -332,6 +333,7 @@ function createNotice(
     ...extra,
   };
   inbox.unshift(item);
+  uiState.lastSafeCode = item.id;
   save('panel', inbox);
   updateTeacherBadge();
   return item;
