@@ -94,7 +94,7 @@ export function initFlow() {
 
     if (data.disType) return setDisabilitySupport(data.disType, button.getAttribute('aria-pressed') !== 'true');
 
-    if (button.classList.contains('parent-signal-btn')) {
+    if (button.classList.contains('parent-signal-btn') || button.classList.contains('parent-support-btn')) {
       button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
     }
 

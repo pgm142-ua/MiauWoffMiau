@@ -272,6 +272,15 @@ export function drawInbox() {
     } else {
       card.append(node('p', bodyText));
     }
+    if (Array.isArray(item.supportNeeds) && item.supportNeeds.length) {
+      const tagsRow = node('div', '', 'support-tag-row');
+      for (const supKey of item.supportNeeds) {
+        const labelKey = `par_sup_${supKey}_t`;
+        tagsRow.append(node('span', t(labelKey), 'support-tag'));
+      }
+      const guideBox = node('div', t('tp_support_guidance'), 'support-guidance-note');
+      card.append(tagsRow, guideBox);
+    }
     card.append(cardFooter);
     area.append(card);
   }

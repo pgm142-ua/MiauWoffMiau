@@ -1012,6 +1012,35 @@
   filter: brightness(0.92);
 }
 
+.support-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+
+.support-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--lav-t);
+  border: 1px solid var(--lav, #6b5ea6);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.support-guidance-note {
+  margin: 6px 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--primary-t);
+  border-inline-start: 3px solid var(--primary);
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
 .gear-toggle,
 .pill-option {
   padding: 10px 12px;

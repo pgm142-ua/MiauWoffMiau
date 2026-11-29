@@ -759,10 +759,10 @@ window.CONTIGO_STORIES_DATA = {
       "actorPrefix": "US-FA",
       "priority": "Should",
       "release": "R2",
-      "status": "PARA INICIAR",
-      "statusDetail": "",
-      "assignee": "Sin asignar",
-      "isAvailable": true,
+      "status": "Implementado",
+      "statusDetail": "4 botones de perfil TEA/apoyos en #screen-parents enviados en supportNeeds con etiquetas visuales y pauta de acogida en #screen-teacher-panel en los 7 idiomas",
+      "assignee": "Aitor García Medina",
+      "isAvailable": false,
       "story": "Como familia de un estudiante con TEA u otra necesidad específica de apoyo, quiero señalar en el formulario familiar si mi hijo/a necesita enfoque sensorial, comunicación con pictogramas o trato discreto, para que el docente aplique las pautas adecuadas desde el primer contacto.",
       "acceptanceCriteria": [
         "1. Dado que redacto un aviso en #screen-parents, cuando marco de forma opcional apoyos del menor (ej. «TEA / sensibilidad sensorial», «Usa CAA», «No exponer en grupo», «Dificultad para explicar por qué está mal»), entonces el aviso llega al Panel Docente etiquetado con esas etiquetas y activa las pautas correspondientes (US-PR-07, US-PR-09)."
