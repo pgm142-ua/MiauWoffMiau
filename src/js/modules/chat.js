@@ -3,7 +3,7 @@
  */
 
 import { $, all, on, put, show, submit, value } from '../core/dom.js';
-import { addNotice, state, uiState } from '../core/state.js';
+import { addAnonymousNotice, state, uiState } from '../core/state.js';
 import { closeModal, registerPageHook } from '../core/router.js';
 import {
   askGemini,
@@ -64,6 +64,8 @@ const reportState = {
 
 let autoTts = true;
 let lastAnonCode = '';
+let lastAnonDelivered = false;
+let submittingAnonymous = false;
 let lastDetectedPlace = '';
 let isSending = false;
 let mobileToastTimer = null;
@@ -348,7 +350,8 @@ export function renderReportPanel({ notifyReady = false } = {}) {
   });
 
   const submitBtn = $('btn-submit-anon');
-  if (submitBtn) submitBtn.disabled = !hasWhat;
+  if (submitBtn) submitBtn.disabled = submittingAnonymous || reportState.sent ||
+    (!value('anon-extra') && !document.querySelector('#chat-messages .bubble.own'));
 
   put(
     'chat-report-foot-note',
@@ -478,7 +481,6 @@ function updateLiveReportFromUserMessage(text, serverPlace = null) {
     if (merged && merged !== reportState.what) {
       reportState.what = merged;
       reportState.whatPic = detectWhatPictogram(merged) || '';
-      if ($('anon-extra')) $('anon-extra').value = merged;
       flashSlot('what');
     }
   }
@@ -533,8 +535,8 @@ export function initChat() {
     }
     if (sendBtn) sendBtn.disabled = true;
 
-    updateLiveReportFromUserMessage(text);
     appendChatLine(text, true);
+    updateLiveReportFromUserMessage(text);
     const thinkingRow = appendThinkingRow();
 
     try {
@@ -757,30 +759,40 @@ export function initChat() {
     }
   });
 
-  on('btn-submit-anon', () => {
+  on('btn-submit-anon', async () => {
+    if (submittingAnonymous || reportState.sent) return;
     const chatLines = all('#chat-messages .bubble.own')
       .map((bubble) => bubble.querySelector('.bubble-text')?.textContent || bubble.textContent)
-      .join(' | ');
-    const text = value('anon-extra') || reportState.what || chatLines || t('chat_anon_default');
-    const place = reportState.where || value('anon-place') || 'patio';
-    const recipient = reportState.to || value('anon-recipient') || 'guidance';
+      .join('\n');
+    const customText = value('anon-extra');
+    const text = customText.slice(0, 2400) || chatLines.slice(-2400).trim();
+    if (!text) return;
+    const place = value('anon-place') || reportState.where || 'patio';
+    const recipient = value('anon-recipient') || reportState.to;
 
-    const code = addNotice(text, place, recipient, '', {
-      contextKey: 'chat_anon_context',
-      priority: detectCrisis(text) ? 'critica' : 'normal',
-    });
+    submittingAnonymous = true;
+    renderReportPanel();
+    let result;
+    try {
+      result = await addAnonymousNotice(text, place, recipient, detectCrisis(text) ? 'critica' : 'normal');
+    } finally {
+      submittingAnonymous = false;
+    }
+    const { code, delivered } = result;
     lastAnonCode = code;
+    lastAnonDelivered = delivered;
     state.place = place;
     uiState.lastReport = text;
 
     reportState.sent = true;
     openSlotEditor('', false);
-    put('anon-confirm-msg', t('chat_anon_confirm', { code }));
+    const confirmation = t(delivered ? 'chat_anon_confirm' : 'chat_anon_pending', { code });
+    put('anon-confirm-msg', confirmation);
     show('anon-confirm-msg', true);
     renderReportPanel();
 
-    appendChatLine(t('chat_anon_confirm', { code }), false);
-    say(t('chat_anon_spoken'));
+    appendChatLine(confirmation, false);
+    say(delivered ? t('chat_anon_spoken') : confirmation);
   });
 
   on('btn-chat-keep-talking', () => {
@@ -856,7 +868,7 @@ export function initChat() {
     }
 
     if (lastAnonCode && $('anon-confirm-msg') && !$('anon-confirm-msg').classList.contains('hidden')) {
-      put('anon-confirm-msg', t('chat_anon_confirm', { code: lastAnonCode }));
+      put('anon-confirm-msg', t(lastAnonDelivered ? 'chat_anon_confirm' : 'chat_anon_pending', { code: lastAnonCode }));
     }
 
     renderReportPanel();

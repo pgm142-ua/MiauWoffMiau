@@ -949,7 +949,7 @@
             </div>
 
             <div class="chat-scroll" id="chat-scroll">
-              <span class="chat-privacy-chip" data-i18n="chat_privacy_chip">🔒 Esta conversación es anónima</span>
+              <span class="chat-privacy-chip" data-i18n="chat_privacy_chip">🔒 Evita incluir nombres o datos que te identifiquen</span>
               <div id="chat-messages" class="chat-messages-list" role="log" aria-live="polite"></div>
 
               <div id="chat-quick-prompts" class="chat-quick-prompts quick-prompts">
@@ -1120,7 +1120,7 @@
                     </div>
                     <div class="chat-slot-what-input-row">
                       <label for="anon-extra" class="sr-only" data-i18n="chat_anon_summary_label">Resumen o mensaje anónimo</label>
-                      <input type="text" id="anon-extra" class="form-control chat-slot-input" placeholder="Escribe qué ocurre (o se enviará lo hablado en el chat)" data-i18n-placeholder="chat_anon_summary_ph" />
+                      <input type="text" id="anon-extra" class="form-control chat-slot-input" maxlength="2400" placeholder="Escribe qué ocurre (o se enviará lo hablado en el chat)" data-i18n-placeholder="chat_anon_summary_ph" />
                       <button type="button" class="btn btn-primary chat-slot-done-btn" data-close-editor="what" data-i18n="chat_slot_done">Listo</button>
                     </div>
                   </div>

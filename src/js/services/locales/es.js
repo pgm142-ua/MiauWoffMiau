@@ -256,6 +256,7 @@ export default {
   chat_anon_context: '100% Anónimo (Modo No Adaptado)',
   chat_anon_confirm: '✅ ¡Aviso anónimo enviado al profesorado! Código de seguimiento: {code}',
   chat_anon_spoken: 'Aviso anónimo enviado correctamente.',
+  chat_anon_pending: 'Aviso guardado en esta pestaña y pendiente de envío. Código: {code}',
   chat_place_detected: 'He preseleccionado «{place}» en el buzón anónimo de abajo.',
   chat_offline_patio:
     'Te entiendo. El recreo es donde más cuesta que los profesores lo vean. He marcado "Patio / Recreo" abajo. Pulsa el botón «📨 Enviar aviso 100% anónimo al profesor» para que vigilen el patio sin decir tu nombre.',
@@ -275,7 +276,7 @@ export default {
     'Tu vida y tu seguridad son lo más importante ahora mismo, no estás solo/a. Pide ayuda ya a un adulto de confianza cerca de ti o llama gratis al 112 (emergencias) o al 900 018 018 (teléfono contra el acoso, 24 h).',
   chat_nube_name: 'Nube',
   chat_nube_subtitle: 'nadie sabrá que eres tú',
-  chat_privacy_chip: '🔒 Esta conversación es anónima',
+  chat_privacy_chip: '🔒 Evita incluir nombres o datos que te identifiquen',
   chat_sos_btn: 'Ayuda ya',
   chat_more_options: 'Más opciones',
   chat_speak_msg: 'Escuchar mensaje',

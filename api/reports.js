@@ -13,6 +13,8 @@ const REPORT_ID_RE = /^SAFE-[A-Z0-9]{3,12}$/;
 const MAX_TEXT_LENGTH = 2400;
 const MAX_NOTE_LENGTH = 300;
 const MAX_CONTEXT_LENGTH = 300;
+const ANONYMOUS_PLACES = new Set(['patio', 'hallways', 'class', 'digital', 'entrance']);
+const ANONYMOUS_RECIPIENTS = new Set(['guidance', 'tutor', 'director']);
 
 function setSecurityHeaders(res) {
   res.setHeader?.('Content-Type', 'application/json; charset=utf-8');
@@ -181,20 +183,28 @@ export default function handler(req, res) {
     if (!REPORT_ID_RE.test(id)) {
       return json(res, 400, { error: 'INVALID_REPORT_CODE' });
     }
-    if (reports.has(id)) {
-      return json(res, 409, { error: 'REPORT_ALREADY_EXISTS' });
-    }
-
+    const anonymous = body.anonymous === true;
     const rawText = typeof body.text === 'string' ? body.text.trim() : '';
     if (!rawText || rawText.length > MAX_TEXT_LENGTH) {
       return json(res, 400, { error: 'INVALID_TEXT' });
     }
-    if (typeof body.context === 'string' && body.context.trim().length > MAX_CONTEXT_LENGTH) {
+    if (!anonymous && typeof body.context === 'string' && body.context.trim().length > MAX_CONTEXT_LENGTH) {
       return json(res, 400, { error: 'INVALID_CONTEXT' });
+    }
+    if (anonymous && (!ANONYMOUS_PLACES.has(body.place) || !ANONYMOUS_RECIPIENTS.has(body.recipient))) {
+      return json(res, 400, { error: 'INVALID_ANONYMOUS_DESTINATION' });
+    }
+    const previous = reports.get(id);
+    if (previous) {
+      if (anonymous && previous.anonymous && previous.text === rawText &&
+        previous.place === body.place && previous.recipient === body.recipient) {
+        return json(res, 200, { ok: true, id });
+      }
+      return json(res, 409, { error: 'REPORT_ALREADY_EXISTS' });
     }
 
     const nowIso = new Date().toISOString();
-    const initialStatus = ALLOWED_POST_STATUSES.has(body.status) ? body.status : 'nuevo';
+    const initialStatus = anonymous ? 'pendiente' : ALLOWED_POST_STATUSES.has(body.status) ? body.status : 'nuevo';
 
     const record = {
       id,
@@ -202,13 +212,13 @@ export default function handler(req, res) {
       priority: body.priority === 'critica' ? 'critica' : 'normal',
       place: typeof body.place === 'string' ? cleanText(body.place, 30) : 'patio',
       recipient: cleanText(body.recipient, 30) || 'guidance',
-      date: cleanText(body.date, 40) || nowIso,
-      createdAt: cleanText(body.createdAt, 40) || nowIso,
+      date: anonymous ? nowIso : cleanText(body.date, 40) || nowIso,
+      createdAt: anonymous ? nowIso : cleanText(body.createdAt, 40) || nowIso,
       updatedAt: nowIso,
       text: rawText,
-      context: cleanText(body.context, MAX_CONTEXT_LENGTH),
-      ...guidedMetadata(body),
-      statusHistory: normalizeStatusHistory(body.statusHistory, initialStatus, nowIso),
+      context: anonymous ? '' : cleanText(body.context, MAX_CONTEXT_LENGTH),
+      ...(anonymous ? { anonymous: true, contextKey: 'chat_anon_context' } : guidedMetadata(body)),
+      statusHistory: normalizeStatusHistory(anonymous ? undefined : body.statusHistory, initialStatus, nowIso),
     };
 
     reports.set(id, record);

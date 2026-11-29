@@ -424,6 +424,60 @@ test('api/daily-story.js contract integrates cleanly with gemini.js analyzeDaily
   }
 });
 
+test('anonymous notices send only report data and wait for the server acknowledgement', async () => {
+  setupBrowserGlobals();
+  __clearReportsForTests();
+  const originalFetch = globalThis.fetch;
+  try {
+    const requests = [];
+    let offline = true;
+    globalThis.fetch = async (_url, options) => {
+      const body = JSON.parse(options.body);
+      requests.push({ body, options });
+      if (offline) throw new Error('Offline');
+      const res = createMockRes();
+      reportsHandler({
+        method: 'POST',
+        body: { ...body, name: 'Student', ip: '192.0.2.1', context: 'Private', source: 'family' },
+      }, res);
+      return { ok: res.statusCode < 300, status: res.statusCode, json: async () => res.body };
+    };
+    const state = await import('../src/js/core/state.js?anonymous-notice');
+    const { code, delivered } = await state.addAnonymousNotice('First line\nSecond line', 'hallways', 'director', 'normal');
+    assert.equal(delivered, false);
+    assert.equal(requests[0].options.credentials, 'omit');
+    assert.equal(requests[0].options.referrerPolicy, 'no-referrer');
+    assert.deepEqual(requests[0].body, {
+      anonymous: true, id: code, text: 'First line\nSecond line', place: 'hallways',
+      recipient: 'director', priority: 'normal',
+    });
+    offline = false;
+    assert.equal(await state.syncPendingReports(), 0);
+
+    const replay = createMockRes();
+    reportsHandler({ method: 'POST', body: requests[0].body }, replay);
+    assert.equal(replay.statusCode, 200);
+    assert.equal(replay.body.id, code);
+
+    const list = createMockRes();
+    reportsHandler({
+      method: 'GET',
+      headers: { 'x-staff-token': process.env.STAFF_ACCESS_TOKEN?.trim() || 'CONTIGO' },
+    }, list);
+    assert.equal(list.statusCode, 200);
+    assert.equal(list.body.reports.length, 1);
+    const [report] = list.body.reports;
+    assert.equal(report.text, 'First line\nSecond line');
+    assert.equal(report.recipient, 'director');
+    assert.equal(report.place, 'hallways');
+    assert.equal(report.context, '');
+    for (const field of ['ip', 'name', 'source']) assert.equal(report[field], undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+    __clearReportsForTests();
+  }
+});
+
 test('src/js/core/state.js generates high-entropy SAFE- codes, retries sync, and sends X-Staff-Token', async () => {
   const { windowMock } = setupBrowserGlobals();
   const originalFetch = globalThis.fetch;

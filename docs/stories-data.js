@@ -1,7 +1,7 @@
 // Archivo generado automáticamente por scripts/sync-stories-board.mjs
 // Fuente: docs/USER_STORIES.md — No editar manualmente.
 window.CONTIGO_STORIES_DATA = {
-  "generatedAt": "2026-11-29T11:13:03.307Z",
+  "generatedAt": "2026-11-29T11:30:02.477Z",
   "sourceFile": "docs/USER_STORIES.md",
   "epics": [
     {
@@ -415,7 +415,7 @@ window.CONTIGO_STORIES_DATA = {
       "priority": "Must",
       "release": "R1",
       "status": "Parcial",
-      "statusDetail": "buzón anónimo local y sincronización al endpoint; falta base de datos multi-centro real",
+      "statusDetail": "envío sin campos de identidad, confirmación del servidor y reintento en sesión; falta almacenamiento duradero multi-centro",
       "assignee": "Copilot",
       "isAvailable": false,
       "story": "Como estudiante que teme represalias, quiero enviar lo hablado en el chat o un resumen personalizado de forma 100 % anónima al destinatario que elija (Orientación, Tutor o Dirección), para alertar al centro sin revelar mi identidad.",

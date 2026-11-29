@@ -143,13 +143,26 @@ export function getPendingSyncCount() {
 }
 
 async function postReportToServer(item) {
+  const anonymous = item.anonymous === true;
+  const payload = anonymous ? {
+    anonymous: true,
+    id: item.id,
+    text: item.text,
+    place: item.place,
+    recipient: item.recipient,
+    priority: item.priority,
+  } : item;
   try {
     const response = await fetch('/api/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(item),
+      body: JSON.stringify(payload),
+      ...(anonymous && { credentials: 'omit', referrerPolicy: 'no-referrer' }),
     });
-    if (response.ok || response.status === 409) {
+    const acknowledged = anonymous
+      ? response.ok && (await response.json())?.id === item.id
+      : response.ok || response.status === 409;
+    if (acknowledged) {
       removeFromPendingSync(item.id);
       return true;
     }
@@ -291,7 +304,7 @@ export function updateTeacherBadge() {
   put('home-teacher-count', inbox.length);
 }
 
-export function addNotice(
+function createNotice(
   text,
   place = 'patio',
   recipient = 'guidance',
@@ -303,7 +316,7 @@ export function addNotice(
     code = generateSafeCode();
   }
   const nowIso = new Date().toISOString();
-  inbox.unshift({
+  const item = {
     id: code,
     text,
     place,
@@ -317,9 +330,24 @@ export function addNotice(
     ],
     date: nowIso,
     ...extra,
-  });
+  };
+  inbox.unshift(item);
   save('panel', inbox);
   updateTeacherBadge();
-  syncReportToServer(inbox[0]);
-  return code;
+  return item;
+}
+
+export function addNotice(text, place, recipient, context, extra) {
+  const item = createNotice(text, place, recipient, context, extra);
+  syncReportToServer(item);
+  return item.id;
+}
+
+export async function addAnonymousNotice(text, place, recipient, priority) {
+  const item = createNotice(text, place, recipient, '', {
+    anonymous: true,
+    contextKey: 'chat_anon_context',
+    priority,
+  });
+  return { code: item.id, delivered: await syncReportToServer(item) };
 }
