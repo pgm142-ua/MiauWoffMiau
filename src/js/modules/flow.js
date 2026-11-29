@@ -3,21 +3,20 @@
  */
 
 import { $, all, on, put, show, submit, value } from '../core/dom.js';
-import { addNotice, guidedReport, pages, state, uiState } from '../core/state.js';
-import { go } from '../core/router.js';
-import { t, translateCause, translateFeeling } from '../services/i18n.js';
-import { message, say } from '../services/speech.js';
+import { guidedReport, pages, state, uiState } from '../core/state.js';
+import { go, registerPageHook } from '../core/router.js';
+import { onLanguageChange, t, translateCause, translateFeeling } from '../services/i18n.js';
+import { message } from '../services/speech.js';
 import { chooseVoice, finishAccessibilitySetup, setDisabilitySupport, startTalk } from './accessibility.js';
 import { addCaaWord } from './caa.js';
+import { mountPatioPicker } from './patio-picker.js';
+import { initReportReview, reportPlaceLabel, reviewReport, sendStudentReport } from './report-review.js';
 import { setTeacherFilter } from './teacher-panel.js';
 
 const YES_TOKENS = new Set(['1', 'sí', 'si', 's', 'yes', 'y', 'oui', 'o', 'ja', 'j', 'sim', 'نعم', 'أجل', 'ايوه', 'اي']);
 const NO_TOKENS = new Set(['2', 'no', 'n', 'non', 'nein', 'não', 'nao', 'لا']);
 
 const DIRECT_ROUTES = {
-  'btn-open-caa-from-adapted': 'caa',
-  'btn-adapted-to-feedback': 'feedback',
-  'btn-adapted-to-teacher-panel': 'teacher-panel',
   'btn-chat-to-diary': 'diary',
   'btn-chat-to-questionnaire': 'questionnaire',
   'btn-to-feedback': 'feedback',
@@ -26,6 +25,45 @@ const DIRECT_ROUTES = {
   'btn-nav-teacher': 'teacher-panel',
   'btn-nav-parents': 'parents',
 };
+
+let adaptedPlace = '';
+let adaptedPatio;
+
+function renderAdaptedSummary() {
+  const feeling = translateFeeling(state.feeling);
+  const cause = translateCause(state.cause);
+  put('adapted-summary-box', [
+    feeling && t('report_feeling_sentence', { feeling }),
+    cause && t('report_cause_sentence', { cause }),
+  ].filter(Boolean).join(' '));
+}
+
+function chooseAdaptedPlace(place) {
+  adaptedPlace = place;
+  show('adapted-patio-picker', place === 'patio');
+  if (place !== 'patio') adaptedPatio.clear();
+  all('[data-adapted-place]').forEach((button) => {
+    const selected = button.dataset.adaptedPlace === place;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function resetStudentReport() {
+  Object.assign(state, { role: 'alumno', branch: 'victima', feeling: '', cause: '', place: '' });
+  uiState.lastReport = '';
+  uiState.lastSafeCode = '';
+  chooseAdaptedPlace('');
+  $('adapted-note').value = '';
+  $('adapted-school').value = '';
+  $('form-witness').reset();
+  Object.assign(guidedReport, { sensations: [], routine: '', scenes: {} });
+  $('guided-help-questions').open = false;
+  all('#screen-guided-help [aria-pressed="true"]').forEach((button) => {
+    button.setAttribute('aria-pressed', 'false');
+    button.classList.remove('selected');
+  });
+}
 
 function choose(button) {
   if (!button) return;
@@ -47,28 +85,29 @@ function choose(button) {
     case 'choose-mode':
       state.mode = val;
       return go('3-situation-type');
+    case 'begin-report':
+      resetStudentReport();
+      state.mode = val === 'no-adapted' ? 'no_adaptado' : 'adaptado';
+      if (val === 'guided-help') $('guided-help-questions').open = true;
+      if (val === 'witness') state.branch = 'testigo';
+      return go(val);
     case 'choose-guided-story':
       state.mode = 'adaptado';
       state.branch = 'victima';
       return go('daily-story');
     case 'choose-branch':
+      if (val === 'ayuda-inmediata') return go('urgent-choice');
+      if (val !== 'cuestionario') {
+        chooseAdaptedPlace('');
+        $('adapted-note').value = '';
+        $('adapted-school').value = '';
+      }
       state.branch = val;
       if (val !== 'cuestionario' && $('q-branch')) $('q-branch').value = val;
       if (val === 'cuestionario') return go('questionnaire');
-      if (val === 'ayuda-inmediata') {
-        const code = addNotice(
-          t('flow_imm_report'),
-          '',
-          'guidance',
-          t('flow_imm_sender'),
-          { priority: 'critica', contextKey: 'role_victim', structuredHelp: true }
-        );
-        uiState.lastReport = t('flow_imm_last_report');
-        go('adapted-3');
-        put('adapted-safe-code', code);
-        show('adapted-sent-confirm', true);
-        say(t('ad3_sent_spoken'));
-        return;
+      if (val === 'testigo' && state.mode === 'adaptado') {
+        $('form-witness').reset();
+        return go('witness');
       }
       return go(state.mode === 'adaptado' ? 'adapted-1' : 'no-adapted');
     case 'adapted-feeling':
@@ -83,6 +122,45 @@ function choose(button) {
 }
 
 export function initFlow() {
+  initReportReview();
+  adaptedPatio = mountPatioPicker('adapted-patio-picker');
+  registerPageHook('adapted-3', renderAdaptedSummary);
+  registerPageHook('urgent-choice', () => {
+    $('urgent-report-contact').value = '';
+  });
+  onLanguageChange(renderAdaptedSummary);
+
+  submit('form-witness', () => {
+    const observation = value('witness-observation');
+    const concern = value('witness-concern');
+    if (!observation) return $('witness-observation').focus();
+    reviewReport({
+      text: [
+        t('witness_observation') + ' ' + observation,
+        concern && t('witness_concern') + ' ' + concern,
+      ].filter(Boolean).join('\n\n'),
+      recipient: 'teacher_tutor',
+      contextLabel: t('role_witness'),
+      extra: { contextKey: 'role_witness' },
+    });
+  });
+
+  on('btn-urgent-send', () => {
+    if (uiState.page !== 'urgent-choice') return;
+    const contactPreference = value('urgent-report-contact');
+    sendStudentReport({
+      text: t('flow_imm_report'),
+      recipient: 'guidance',
+      context: t('flow_imm_sender'),
+      extra: {
+        priority: 'critica',
+        contextKey: 'role_victim',
+        structuredHelp: true,
+        ...(contactPreference && { contactPreference }),
+      },
+    });
+  });
+
   // Delegación global de clics
   document.addEventListener('click', (e) => {
     const button = e.target.closest('button');
@@ -99,12 +177,7 @@ export function initFlow() {
     }
 
     if (data.adaptedPlace) {
-      all('[data-adapted-place]').forEach((el) => {
-        const active = el === button;
-        el.classList.toggle('selected', active);
-        el.setAttribute('aria-pressed', String(active));
-      });
-      state.place = data.adaptedPlace;
+      chooseAdaptedPlace(adaptedPlace === data.adaptedPlace ? '' : data.adaptedPlace);
     }
 
     if (data.guidedSensation) {
@@ -176,32 +249,37 @@ export function initFlow() {
     finishAccessibilitySetup();
   });
 
-  // Pantalla Adaptado 3: envío al profesor
-  on('btn-send-to-teacher', () => {
+  on('btn-review-adapted', () => {
     const roleStr = t(state.branch === 'testigo' ? 'role_witness' : 'role_victim');
-    uiState.lastReport = [
-      translateFeeling(state.feeling),
-      translateCause(state.cause),
-      value('adapted-note'),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-
-    const school = value('adapted-school');
-    const sender = school
+    const school = value('adapted-school').trim();
+    const context = school
       ? t('ad3_sender_named', { school, role: roleStr })
       : t('ad3_sender_anon', { role: roleStr });
-
-    const code = addNotice(uiState.lastReport, state.place || 'patio', 'teacher_tutor', sender);
-
-    put('adapted-safe-code', code);
-    show('adapted-sent-confirm', true);
-    say(t('ad3_sent_spoken'));
+    const text = [
+      $('adapted-summary-box').textContent,
+      value('adapted-note').slice(0, 2000),
+      t('report_place_sentence', { place: reportPlaceLabel(adaptedPlace, adaptedPatio.spot) }),
+    ].filter(Boolean).join(' ');
+    reviewReport({
+      text,
+      place: ['unknown', 'private'].includes(adaptedPlace) ? '' : adaptedPlace,
+      placeChoice: adaptedPlace,
+      patioSpot: adaptedPatio.spot,
+      recipient: 'teacher_tutor',
+      context,
+    });
   });
 
-  on('btn-speak-for-me', () => say(uiState.lastReport || t('ad3_speak_fallback')));
+  on('btn-guided-talk', () => {
+    reviewReport({
+      text: t('gh_talk_report'),
+      recipient: 'guidance',
+      context: t('role_victim'),
+      extra: { structuredHelp: true },
+    });
+  });
 
-  on('btn-send-guided-help', () => {
+  on('btn-review-guided-help', () => {
     const sensationKeys = {
       'me-duele-tripa-cabeza': 'gh_sens_pain',
       'mucho-ruido-luz': 'gh_sens_noise',
@@ -238,33 +316,24 @@ export function initFlow() {
       answer: answerKeys[answer] ? t(answerKeys[answer]) : answer,
     }));
     const routine = guidedReport.routine;
-    const routineLabel = routineKeys[routine] ? t(routineKeys[routine]) : routine || t('gh_rot_unknown');
+    const routineLabel = routineKeys[routine] ? t(routineKeys[routine]) : t('report_place_missing');
     const placeByRoutine = {
       entrada: 'entrance', clase: 'class', recreo: 'patio', pasillo: 'hallways',
       comedor: 'Comedor', salida: 'entrance',
     };
 
-    uiState.lastReport = t('gh_report_fmt', {
+    const text = t('gh_report_fmt', {
       sensations: sensations.join(', ') || t('gh_sens_none'),
       routine: routineLabel,
       scenes: scenes.map(({ question, answer }) => question + ': ' + answer).join(' · ') || t('gh_scene_none'),
     });
-    const code = addNotice(
-      uiState.lastReport,
-      placeByRoutine[routine] || '',
-      'guidance',
-      'Estudiante con discapacidad · Sin causa definida',
-      { structuredHelp: true, guidedDetails: { sensations, routineLabel, scenes }, routine }
-    );
-    guidedReport.sensations = [];
-    guidedReport.routine = '';
-    guidedReport.scenes = {};
-    all('#screen-guided-help [aria-pressed="true"]').forEach((button) =>
-      button.setAttribute('aria-pressed', 'false')
-    );
-    go('adapted-3');
-    put('adapted-safe-code', code);
-    show('adapted-sent-confirm', true);
-    say(t('ad3_sent_spoken'));
+    reviewReport({
+      text,
+      place: placeByRoutine[routine] || '',
+      placeChoice: routine === 'no-lo-se' ? 'unknown' : placeByRoutine[routine],
+      recipient: 'guidance',
+      context: t('role_victim'),
+      extra: { structuredHelp: true, guidedDetails: { sensations, routineLabel, scenes }, routine },
+    });
   });
 }

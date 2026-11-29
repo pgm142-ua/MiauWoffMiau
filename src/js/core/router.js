@@ -3,16 +3,14 @@
  */
 
 import { $, all, put, show } from './dom.js';
-import { pages, state, uiState } from './state.js';
-import { onLanguageChange, t, translateCause, translateFeeling } from '../services/i18n.js';
-import { say, stopSpeaking } from '../services/speech.js';
+import { pages, uiState } from './state.js';
+import { onLanguageChange, t } from '../services/i18n.js';
+import { sayWithGuide, stopSpeaking } from '../services/speech.js';
 
 const FLOW_STEPS = {
-  '0-voice': { current: 1, total: 5 },
-  '0-disability': { current: 2, total: 5 },
-  '1-role': { current: 3, total: 5 },
-  '2-mode': { current: 4, total: 5 },
-  '3-situation-type': { current: 5, total: 5 },
+  '0-voice': { current: 1, total: 3 },
+  '0-disability': { current: 2, total: 3 },
+  '1-role': { current: 3, total: 3 },
   'adapted-1': { current: 1, total: 3 },
   'adapted-2': { current: 2, total: 3 },
   'adapted-3': { current: 3, total: 3 },
@@ -32,17 +30,39 @@ const NAV_TAB_MAP = {
   '1-role': 'talk',
   '2-mode': 'talk',
   '3-situation-type': 'talk',
+  'urgent-choice': 'talk',
   'adapted-1': 'talk',
   'adapted-2': 'talk',
   'adapted-3': 'talk',
   'daily-story': 'talk',
   'guided-help': 'talk',
+  witness: 'talk',
+  'report-review': 'talk',
+  'report-receipt': 'talk',
   'no-adapted': 'talk',
   questionnaire: 'talk',
   feedback: 'talk',
 };
 
 const pageHooks = new Map();
+const reportPages = new Set([
+  'adapted-1', 'adapted-2', 'adapted-3', 'daily-story', 'guided-help',
+  'witness', 'report-review', 'no-adapted', 'caa', 'questionnaire',
+]);
+let pausedReport;
+let lastReportFocus;
+
+document.addEventListener('focusin', (event) => {
+  if (reportPages.has(uiState.page) && visiblePage()?.contains(event.target) &&
+      !event.target.closest('[data-go="calm"]')) {
+    lastReportFocus = event.target;
+  }
+});
+
+export function resumePausedReport() {
+  if (!pausedReport || uiState.page !== 'calm') return;
+  go(pausedReport.page, false);
+}
 
 export function registerPageHook(pageName, fn) {
   pageHooks.set(pageName, fn);
@@ -86,19 +106,7 @@ function updateProgressLabel() {
   }
 }
 
-function renderAdaptedSummary() {
-  if (uiState.page !== 'adapted-3') return;
-  const roleLabel = t(state.branch === 'testigo' ? 'ad3_summary_witness' : 'ad3_summary_victim');
-  put(
-    'adapted-summary-box',
-    `📌 ${roleLabel} · ${translateFeeling(state.feeling)} · ${translateCause(state.cause)}`
-  );
-}
-
-onLanguageChange(() => {
-  updateProgressLabel();
-  renderAdaptedSummary();
-});
+onLanguageChange(updateProgressLabel);
 
 export function background(inert) {
   document.querySelector('main').inert = inert;
@@ -136,9 +144,29 @@ export function openModal(id) {
 
 export function go(target, push = true, syncHash = true) {
   if (!$('screen-' + target)) return;
+  const previousPage = uiState.page;
+  const resuming = previousPage === 'calm' && pausedReport?.page === target ? pausedReport : null;
+  if (target === 'calm' && previousPage !== 'calm') {
+    const active = document.activeElement;
+    const editor = visiblePage();
+    const focus = editor?.contains(active) && !active.closest('[data-go="calm"]')
+      ? active
+      : editor?.contains(lastReportFocus) ? lastReportFocus : null;
+    pausedReport = reportPages.has(previousPage) ? {
+      page: previousPage,
+      focus,
+      selection: typeof focus?.selectionStart === 'number'
+        ? [focus.selectionStart, focus.selectionEnd, focus.selectionDirection]
+        : null,
+      scrollY: window.scrollY,
+    } : null;
+  } else if (target !== 'calm') {
+    pausedReport = null;
+  }
   closeModal();
   stopSpeaking();
 
+  if (resuming && pages.at(-1) === target) pages.pop();
   if (target === 'home') {
     pages.length = 0;
   } else if (uiState.page !== target && push && pages[pages.length - 1] !== uiState.page) {
@@ -164,27 +192,36 @@ export function go(target, push = true, syncHash = true) {
   const heading = vp?.querySelector('h1');
   if (heading) {
     heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    if (!resuming) heading.focus({ preventScroll: true });
   }
-  window.scrollTo({
-    top: 0,
-    behavior: document.body.classList.contains('still') ? 'auto' : 'smooth',
-  });
-
   syncNavTabs(uiState.page);
   updateProgressLabel();
 
-  if (uiState.page === 'adapted-3') {
-    renderAdaptedSummary();
-    show('adapted-sent-confirm', false);
-  }
-
   const hook = pageHooks.get(uiState.page);
-  if (hook) hook();
+  if (hook) hook({ previousPage, resuming: Boolean(resuming) });
 
-  if ($('gear-voice-guide')?.checked && !$('gear-deaf-mode')?.checked && heading) {
+  if (target === 'calm') {
+    show('btn-calm-return-report', Boolean(pausedReport));
+    show('btn-calm-back', !pausedReport);
+  }
+  const focus = resuming?.focus;
+  const restoredFocus = focus?.isConnected ? focus : focus?.id && $(focus.id);
+  if (restoredFocus && vp?.contains(restoredFocus)) {
+    restoredFocus.focus({ preventScroll: true });
+    if (resuming.selection) restoredFocus.setSelectionRange(...resuming.selection);
+  } else if (resuming) {
+    heading?.focus({ preventScroll: true });
+  }
+  const reduceMotion = document.body.classList.contains('still') ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({
+    top: resuming?.scrollY ?? 0,
+    behavior: resuming || reduceMotion ? 'instant' : 'smooth',
+  });
+
+  if (heading && !resuming) {
     const lead = vp.querySelector('.lead-text, .lead')?.innerText || '';
-    say(heading.innerText + (lead ? '. ' + lead : ''));
+    sayWithGuide(heading.innerText + (lead ? '. ' + lead : ''));
   }
 }
 

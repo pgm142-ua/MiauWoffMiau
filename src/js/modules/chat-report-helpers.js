@@ -156,15 +156,15 @@ export function mergeIncidentSummary(currentText, incomingText, meta = {}) {
 
   const aux = isPureAuxiliaryMessage(inc, meta);
   if (!cur) {
-    return aux ? '' : inc.slice(0, 220);
+    return aux ? '' : inc.slice(0, 2400);
   }
   if (aux) return cur;
 
   const normCur = normalizeText(cur);
   const normInc = normalizeText(inc);
   if (normCur.includes(normInc)) return cur;
-  if (normInc.includes(normCur)) return inc.slice(0, 220);
+  if (normInc.includes(normCur)) return inc.slice(0, 2400);
 
   const combined = `${cur} · ${inc}`;
-  return combined.length > 220 ? `${combined.slice(0, 217).trimEnd()}…` : combined;
+  return combined.length > 2400 ? `${combined.slice(0, 2399).trimEnd()}…` : combined;
 }

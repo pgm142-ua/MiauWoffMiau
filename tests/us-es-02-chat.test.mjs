@@ -1003,3 +1003,79 @@ test('src/js/modules/chat.js implements inert sheet management, keyboard navigat
   assert.match(chatJs, /ArrowUp/);
   assert.match(chatJs, /Escape/);
 });
+
+test('the chat review sends only the edited report and waits for the center receipt', async (t) => {
+  const env = createMinimalBrowserEnv();
+  const overrides = {
+    document: env.document,
+    window: env.window,
+    sessionStorage: env.sessionStorage,
+    navigator: env.navigator,
+  };
+  for (const [name, value] of Object.entries(overrides)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    });
+  }
+  env.document.querySelector = () => null;
+  env.document.addEventListener = () => {};
+  env.window.addEventListener = () => {};
+  const events = new Map();
+  for (const id of [
+    'anon-extra', 'anon-place', 'anon-recipient', 'chat-review-text', 'chat-review-title',
+    'form-chat-review', 'btn-review-anon', 'btn-submit-anon', 'anon-confirm-msg',
+    'btn-retry-chat-report',
+  ]) {
+    const eventTarget = new EventTarget();
+    events.set(id, eventTarget);
+    env.elements.set(id, {
+      ...env.createMockElement(id),
+      addEventListener: eventTarget.addEventListener.bind(eventTarget),
+      focus() {},
+    });
+  }
+  const trigger = (id, type) => events.get(id).dispatchEvent(new Event(type, { cancelable: true }));
+  const requests = [];
+  let acknowledge;
+  const previousFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = previousFetch; });
+  globalThis.fetch = async (url, init) => {
+    if (url !== '/api/reports') return { ok: false };
+    requests.push(JSON.parse(init.body));
+    return new Promise((resolve) => { acknowledge = resolve; });
+  };
+
+  const { initChat } = await import('../src/js/modules/chat.js');
+  initChat();
+  env.elements.get('anon-extra').value = 'Me insultaron delante de Ana.';
+  trigger('anon-extra', 'input');
+  trigger('btn-review-anon', 'click');
+  assert.equal(requests.length, 0);
+  assert.equal(env.elements.get('chat-review-text').value, 'Me insultaron delante de Ana.');
+
+  env.elements.get('chat-review-text').value = 'Me insultaron.';
+  env.elements.get('anon-recipient').value = 'tutor';
+  trigger('chat-review-text', 'input');
+  trigger('form-chat-review', 'submit');
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 1);
+  const [{ id }] = requests;
+  assert.deepEqual(requests[0], {
+    anonymous: true, id, text: 'Me insultaron.', place: '', recipient: 'tutor', priority: 'normal',
+  });
+  assert.match(env.elements.get('anon-confirm-msg').textContent, /^Enviando/);
+  acknowledge({ ok: false });
+  await new Promise(setImmediate);
+  assert.match(env.elements.get('anon-confirm-msg').textContent, /^Pendiente de envío/);
+
+  trigger('btn-retry-chat-report', 'click');
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [requests[0], requests[0]]);
+  assert.match(env.elements.get('anon-confirm-msg').textContent, /^Enviando/);
+  acknowledge({ ok: true, json: async () => ({ ok: true, id }) });
+  await new Promise(setImmediate);
+  assert.match(env.elements.get('anon-confirm-msg').textContent, /^Recibido por el centro/);
+});

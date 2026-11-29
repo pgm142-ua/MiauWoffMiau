@@ -3,7 +3,7 @@
  */
 
 import { $, all, on, put, show } from '../core/dom.js';
-import { state, uiState } from '../core/state.js';
+import { getReportDelivery, onReportDeliveryChange, state, uiState } from '../core/state.js';
 import { go } from '../core/router.js';
 import {
   onLanguageChange,
@@ -12,7 +12,7 @@ import {
   translateFeeling,
   translatePlace,
 } from '../services/i18n.js';
-import { message, say } from '../services/speech.js';
+import { message, say, sayWithGuide } from '../services/speech.js';
 
 let selectedEmotionButton = null;
 
@@ -22,26 +22,28 @@ function renderExplanation(button, speak = false) {
   const fallbackReport = [
     translateFeeling(state.feeling),
     translateCause(state.cause),
-    translatePlace(state.place),
+    state.place && translatePlace(state.place),
   ]
     .filter(Boolean)
     .join(' · ');
 
   put('explanation-emotion-title', t('fb_plan_title'));
   if (uiState.lastSafeCode) {
-    put('explanation-safe-code', t('fb_safe_code', { code: uiState.lastSafeCode }));
+    const delivery = getReportDelivery(uiState.lastSafeCode);
+    const codeText = t('fb_safe_code', { code: uiState.lastSafeCode });
+    put('explanation-safe-code', delivery ? `${codeText} · ${t('report_delivery_' + delivery)}` : codeText);
     show('explanation-safe-code', true);
   } else {
     put('explanation-safe-code', '');
     show('explanation-safe-code', false);
   }
   put('explanation-emotion-meaning', t('fb_meaning', { emotion: label }));
-  put('explanation-summary', t('fb_summary', { report: uiState.lastReport || fallbackReport }));
-  put('explanation-plan', t('fb_plan_body', { place: translatePlace(state.place || 'patio') }));
+  put('explanation-summary', t('report_feedback_summary', { report: uiState.lastReport || fallbackReport }));
+  put('explanation-plan', t('report_feedback_plan'));
   put('explanation-resources', t('fb_resources'));
 
   show('full-explanation-panel', true);
-  if (speak) say(t('fb_spoken_thanks'));
+  if (speak) sayWithGuide(t('fb_plan_title'));
 }
 
 export function selectFeedbackEmotion(card) {
@@ -67,6 +69,11 @@ function reportText() {
 }
 
 export function initFeedback() {
+  onReportDeliveryChange((code) => {
+    if (code === uiState.lastSafeCode && uiState.page === 'feedback') {
+      renderExplanation(selectedEmotionButton);
+    }
+  });
   all('.emotion-radio').forEach((input) => {
     input.addEventListener('change', () => {
       if (input.checked) {

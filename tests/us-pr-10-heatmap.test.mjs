@@ -11,6 +11,8 @@ import {
   clearZoneActions,
   computeHeatmapModel,
   computeResponseMinutes,
+  filterHeatmapReports,
+  getTemporalCellKey,
   normalizePlaceId,
   normalizeStatus,
   projectIso,
@@ -22,6 +24,24 @@ import reportsHandler, { __clearReportsForTests } from '../api/reports.js';
 
 const ROOT = process.cwd();
 const LANGS = ['es', 'ca', 'en', 'fr', 'de', 'pt', 'ar'];
+
+test('selecting a time cell uses the same date, time band and active filters as its count', () => {
+  const sundayAfternoon = new Date(2026, 10, 29, 16).toISOString();
+  const reports = [
+    { id: 'matching', createdAt: sundayAfternoon, place: 'patio', recipient: 'guidance' },
+    { id: 'different-time', createdAt: new Date(2026, 10, 29, 10).toISOString(), recipient: 'guidance' },
+    { id: 'different-day', createdAt: new Date(2026, 10, 28, 16).toISOString(), recipient: 'guidance' },
+    { id: 'different-recipient', createdAt: sundayAfternoon, recipient: 'tutor' },
+    { id: 'undated', recipient: 'guidance' },
+  ];
+  const nowMs = new Date(2026, 10, 29, 18).getTime();
+  const model = computeHeatmapModel(reports, { period: '7d', recipient: 'guidance', nowMs });
+  const selected = filterHeatmapReports(reports, { ...model.meta, nowMs })
+    .filter((report) => getTemporalCellKey(report) === 'sun:afternoon');
+  const cell = model.temporal.cells.find(({ day, slot }) => day === 'sun' && slot === 'afternoon');
+  assert.equal(cell.count, selected.length);
+  assert.deepEqual(selected.map(({ id }) => id), ['matching']);
+});
 
 function createMockRes() {
   const headers = {};

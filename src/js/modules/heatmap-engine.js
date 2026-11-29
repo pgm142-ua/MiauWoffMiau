@@ -115,6 +115,13 @@ function getTimeSlotId(date) {
   return 'afternoon';
 }
 
+export function getTemporalCellKey(report) {
+  const timestamp = parseTimestamp(report.createdAt || report.date);
+  if (timestamp === null) return null;
+  const date = new Date(timestamp);
+  return `${DAYS_OF_WEEK[(date.getDay() + 6) % 7]}:${getTimeSlotId(date)}`;
+}
+
 function getSafeStorage() {
   if (typeof sessionStorage === 'undefined') return null;
   try {
@@ -399,6 +406,21 @@ function matchesSeverityFilter(report, severity) {
   return true;
 }
 
+export function filterHeatmapReports(reports, { period, status, severity, recipient, layer, nowMs }) {
+  const windowMs = PERIOD_WINDOWS_MS[period] ?? null;
+  return reports.filter((report) => {
+    if (!report || typeof report !== 'object') return false;
+    if (windowMs !== null) {
+      const timestamp = parseTimestamp(report.createdAt || report.date);
+      if (timestamp === null || nowMs - timestamp > windowMs) return false;
+    }
+    if (status !== 'todos' && normalizeStatus(report.status) !== normalizeStatus(status)) return false;
+    return matchesSeverityFilter(report, severity) &&
+      matchesRecipientFilter(report.recipient, recipient) &&
+      classifyLayerMatch(report, layer);
+  });
+}
+
 export function computeHeatmapModel(reports = [], options = {}, zoneActions = []) {
   const safeReports = Array.isArray(reports) ? reports.filter((r) => r && typeof r === 'object') : [];
   const safeActions = Array.isArray(zoneActions)
@@ -424,21 +446,7 @@ export function computeHeatmapModel(reports = [], options = {}, zoneActions = []
     : 'open';
   const scaleMode = options?.scaleMode === 'relative' ? 'relative' : 'fixed';
 
-  const windowMs = PERIOD_WINDOWS_MS[period];
-
-  const filtered = safeReports.filter((report) => {
-    if (windowMs !== null) {
-      const ts = parseTimestamp(report.createdAt || report.date);
-      if (ts === null || nowMs - ts > windowMs) return false;
-    }
-    if (status !== 'todos' && normalizeStatus(report.status) !== normalizeStatus(status)) {
-      return false;
-    }
-    if (!matchesSeverityFilter(report, severity)) return false;
-    if (!matchesRecipientFilter(report.recipient, recipient)) return false;
-    if (!classifyLayerMatch(report, layer)) return false;
-    return true;
-  });
+  const filtered = filterHeatmapReports(safeReports, { period, status, severity, recipient, layer, nowMs });
 
   const actionsByZone = new Map(SCHOOL_ZONES.map((z) => [z.id, []]));
   for (const action of safeActions) {
@@ -626,12 +634,7 @@ export function computeHeatmapModel(reports = [], options = {}, zoneActions = []
   }
 
   for (const report of filtered) {
-    const ts = parseTimestamp(report.createdAt || report.date);
-    if (ts === null) continue;
-    const d = new Date(ts);
-    const day = DAYS_OF_WEEK[(d.getDay() + 6) % 7];
-    const slotId = getTimeSlotId(d);
-    const cell = cellMap.get(`${day}:${slotId}`);
+    const cell = cellMap.get(getTemporalCellKey(report));
     if (!cell) continue;
 
     cell.count += 1;

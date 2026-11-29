@@ -3,7 +3,7 @@
  * y salida rápida (Esc).
  */
 
-import { $, all, on, show, visible } from '../core/dom.js';
+import { $, all, on, put, show, visible } from '../core/dom.js';
 import { background, closeModal, go, openModal, visiblePage } from '../core/router.js';
 import { read, remove, save } from '../core/storage.js';
 import { abortGemini } from '../services/gemini.js';
@@ -30,7 +30,6 @@ const ADAPTATION_TOGGLE_IDS = [
 ];
 const PROFILE_TOGGLE_IDS = [...ADAPTATION_TOGGLE_IDS, 'gear-voice-guide', 'gear-keyboard-menu'];
 const SUPPORT_TOGGLE_IDS = {
-  ciega: 'gear-high-contrast',
   sorda: 'gear-deaf-mode',
   muda: 'gear-mute-mode',
   intelectual: 'gear-easy-read',
@@ -87,8 +86,7 @@ function updateModeRecommendations() {
 }
 
 function isSupportActive(type) {
-  if (!$(SUPPORT_TOGGLE_IDS[type])?.checked) return false;
-  return type !== 'ciega' || (fontLevel >= 1 && Boolean($('gear-voice-guide')?.checked));
+  return type === 'ciega' ? fontLevel > 0 : Boolean($(SUPPORT_TOGGLE_IDS[type])?.checked);
 }
 
 function extractReadableText(section) {
@@ -133,17 +131,15 @@ function syncListenButton() {
   const btn = $('btn-read-page');
   if (!btn) return;
   const active = isSpeaking();
-  btn.setAttribute('aria-pressed', String(active));
+  btn.classList.toggle('speaking', active);
 
   const iconUse = $('read-page-icon');
   if (iconUse) iconUse.setAttribute('href', active ? '#i-stop' : '#i-speaker');
 
-  const label = btn.querySelector('.tool-label');
-  if (label) label.textContent = t(active ? 'a11y_stop' : 'a11y_listen');
-
-  const tip = t(active ? 'a11y_stop_title' : 'a11y_listen_title');
-  btn.title = tip;
-  btn.setAttribute('aria-label', tip);
+  const name = t(active ? 'a11y_stop' : 'a11y_listen');
+  put('read-page-label', name);
+  btn.title = name;
+  btn.setAttribute('aria-label', name);
 }
 
 function applyPreferences() {
@@ -197,13 +193,13 @@ export function startTalk() {
 }
 
 export function setDisabilitySupport(type, enabled) {
-  const toggle = $(SUPPORT_TOGGLE_IDS[type]);
-  if (!toggle || isSupportActive(type) === enabled) return;
-
-  toggle.checked = enabled;
+  if (isSupportActive(type) === enabled) return;
   if (type === 'ciega') {
-    $('gear-voice-guide').checked = enabled;
     fontLevel = enabled ? Math.max(fontLevel, 1) : 0;
+  } else {
+    const toggle = $(SUPPORT_TOGGLE_IDS[type]);
+    if (!toggle) return;
+    toggle.checked = enabled;
   }
   updatePreferences();
 }
@@ -256,6 +252,7 @@ export function initAccessibility() {
     if (
       !visible($('gear-modal')) &&
       !visible($('api-modal')) &&
+      !visible($('help-screen')) &&
       !visible($('safe-exit-screen')) &&
       $('gear-keyboard-menu')?.checked &&
       /^\d$/.test(e.key) &&
@@ -289,7 +286,9 @@ export function initAccessibility() {
     message(t('gear_reset_toast'));
   });
 
-  on('btn-gear-settings', () => openModal('gear-modal'));
+  ['btn-gear-settings', 'btn-home-support'].forEach((id) =>
+    on(id, () => openModal('gear-modal'))
+  );
   ['btn-close-gear-modal', 'btn-gear-done', 'btn-close-api-modal'].forEach((id) =>
     on(id, closeModal)
   );

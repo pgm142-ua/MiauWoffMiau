@@ -1,55 +1,88 @@
-import { put, show, submit, value } from '../core/dom.js';
-import { inbox } from '../core/state.js';
-import { t } from '../services/i18n.js';
+import { $, on, put, show, submit, value } from '../core/dom.js';
+import { getReportDelivery, onReportDeliveryChange, retryReportDelivery } from '../core/state.js';
+import { onLanguageChange, t } from '../services/i18n.js';
+
+const STATUS_KEYS = {
+  sending: 'report_delivery_sending',
+  pending: 'report_delivery_pending',
+  received: 'report_delivery_received',
+};
 
 export function initSafeStatus() {
+  let activeLookup;
+
+  function render() {
+    if (!activeLookup?.key) return;
+    const { code, key, status, retry } = activeLookup;
+    const message = status ? t('safe_result_normal', { id: code, status: t(key) }) : t(key);
+    put('safe-status-result', message);
+    show('safe-status-result');
+    if (!retry && document.activeElement === $('safe-status-retry')) {
+      $('safe-status-result')?.focus();
+    }
+    show('safe-status-retry', retry);
+  }
+
+  function display(lookup, key, status, retry = false) {
+    if (lookup !== activeLookup) return;
+    Object.assign(lookup, { key, status, retry });
+    render();
+  }
+
+  function displayDelivery(lookup, delivery) {
+    display(lookup, STATUS_KEYS[delivery], delivery, delivery === 'pending');
+  }
+
   submit('form-safe-status', async () => {
-    const code = value('safe-status-code').trim().toUpperCase();
-    if (!/^SAFE-[A-Z0-9]{3,8}$/.test(code)) {
-      put('safe-status-result', t('safe_err_format'));
-      show('safe-status-result', true);
+    const code = value('safe-status-code').toUpperCase();
+    const lookup = { code };
+    activeLookup = lookup;
+    if (!/^SAFE-[A-Z0-9]{3,12}$/.test(code)) {
+      display(lookup, 'safe_err_format');
       return;
     }
 
-    let result = null;
+    const delivery = getReportDelivery(code);
+    if (delivery === 'sending' || delivery === 'pending') {
+      displayDelivery(lookup, delivery);
+      return;
+    }
+
+    display(lookup, 'safe_lookup_loading');
+    let fallback = 'safe_lookup_unavailable';
     try {
       const response = await fetch('/api/reports?id=' + encodeURIComponent(code), {
         headers: { Accept: 'application/json' },
+        signal: globalThis.AbortSignal?.timeout?.(12000),
       });
-      if (response.ok) result = await response.json();
+      if (response.ok) {
+        const report = await response.json();
+        if (report?.id === code) {
+          const key = report.reviewedAt
+            ? report.status === 'resuelto' ? 'safe_lookup_resolved' : 'safe_lookup_reviewed'
+            : 'report_delivery_received';
+          display(lookup, key, 'received');
+          return;
+        }
+      } else if (response.status === 404) {
+        fallback = 'safe_lookup_not_found';
+      }
     } catch {
-      result = null;
+      // The server could not confirm the current status.
     }
 
-    const local = inbox.find((item) => item.id === code);
-    const report =
-      result ||
-      (local
-        ? {
-            id: local.id,
-            status: local.status,
-            priority: local.priority,
-            date: local.date,
-          }
-        : null);
-
-    if (!report) {
-      put('safe-status-result', t('safe_err_not_found'));
+    if (delivery === 'received') {
+      display(lookup, 'safe_lookup_previously_received', 'received');
     } else {
-      const statusKeys = {
-        pendiente: 'safe_status_pending',
-        seguimiento: 'safe_status_tracking',
-        resuelto: 'safe_status_resolved',
-      };
-      const statusLabel = t(statusKeys[report.status] || 'safe_status_pending');
-      put(
-        'safe-status-result',
-        t(report.priority === 'critica' ? 'safe_result_critical' : 'safe_result_normal', {
-          id: report.id,
-          status: statusLabel,
-        })
-      );
+      display(lookup, fallback);
     }
-    show('safe-status-result', true);
   });
+
+  on('safe-status-retry', () => {
+    if (activeLookup?.retry) retryReportDelivery(activeLookup.code);
+  });
+  onReportDeliveryChange((code, delivery) => {
+    if (activeLookup?.code === code && delivery) displayDelivery(activeLookup, delivery);
+  });
+  onLanguageChange(render);
 }

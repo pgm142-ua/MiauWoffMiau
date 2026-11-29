@@ -21,6 +21,7 @@ import {
   t,
   translatePlace,
   translateRecipient,
+  translateReportContact,
 } from '../services/i18n.js';
 import { message } from '../services/speech.js';
 import { normalizePlaceId } from './heatmap-engine.js';
@@ -221,7 +222,7 @@ export function drawInbox() {
 
   for (const item of rows) {
     const recipientLabel = translateRecipient(item.recipient);
-    const placeLabel = item.place ? translatePlace(item.place) : 'No indicado';
+    const placeLabel = translatePlace(item.place);
     const senderLabel = item.contextKey ? t(item.contextKey) : item.context || t('tp_anon_sender');
     const bodyText = item.textKey ? t(item.textKey) : item.text;
 
@@ -267,6 +268,8 @@ export function drawInbox() {
       node('small', t('tp_item_meta', { place: placeLabel, sender: senderLabel })),
       priorityEl
     );
+    const contact = translateReportContact(item.contactPreference);
+    if (contact) card.append(node('strong', contact, 'info-banner'));
     if (item.structuredHelp) {
       card.append(node('strong', t('tp_structured_help_title')), renderGuidedHelp(item, placeLabel, locale));
     } else {

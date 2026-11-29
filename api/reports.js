@@ -7,13 +7,14 @@ import crypto from 'node:crypto';
  */
 const reports = new Map();
 
-const ALLOWED_PATCH_STATUSES = new Set(['nuevo', 'en_revision', 'resuelto']);
-const ALLOWED_POST_STATUSES = new Set(['nuevo', 'en_revision', 'resuelto', 'pendiente', 'seguimiento']);
+const ALLOWED_PATCH_STATUSES = new Set(['nuevo', 'pendiente', 'en_revision', 'seguimiento', 'resuelto']);
+const REVIEWED_STATUSES = new Set(['en_revision', 'seguimiento', 'resuelto']);
+const submissionKey = Symbol('report submission');
 const REPORT_ID_RE = /^SAFE-[A-Z0-9]{3,12}$/;
 const MAX_TEXT_LENGTH = 2400;
 const MAX_NOTE_LENGTH = 300;
 const MAX_CONTEXT_LENGTH = 300;
-const ANONYMOUS_PLACES = new Set(['patio', 'hallways', 'class', 'digital', 'entrance']);
+const ANONYMOUS_PLACES = new Set(['', 'patio', 'hallways', 'class', 'digital', 'entrance']);
 const ANONYMOUS_RECIPIENTS = new Set(['guidance', 'tutor', 'director']);
 
 function setSecurityHeaders(res) {
@@ -142,30 +143,13 @@ function getQueryParam(req, key) {
   return '';
 }
 
-function normalizeStatusHistory(entries, fallbackStatus, nowIso) {
-  if (!Array.isArray(entries)) {
-    return [{ status: fallbackStatus, at: nowIso, note: '' }];
-  }
-  return entries
-    .filter((entry) => entry && typeof entry === 'object')
-    .slice(-20)
-    .map((entry) => ({
-      status: cleanText(entry.status, 30) || fallbackStatus,
-      at: cleanText(entry.at || entry.date, 40) || nowIso,
-      note: cleanText(entry.note, MAX_NOTE_LENGTH),
-    }));
-}
-
 function toSafeStudentView(report) {
   return {
     id: report.id,
     status: report.status,
     updatedAt: report.updatedAt,
-    statusHistory: report.statusHistory.map(({ status, at, note }) => ({
-      status,
-      at,
-      note,
-    })),
+    reviewedAt: report.reviewedAt,
+    statusHistory: report.statusHistory.map(({ status, at }) => ({ status, at })),
   };
 }
 
@@ -184,6 +168,9 @@ export default function handler(req, res) {
       return json(res, 400, { error: 'INVALID_REPORT_CODE' });
     }
     const anonymous = body.anonymous === true;
+    const contactPreference = ['private', 'written', 'unsure'].includes(body.contactPreference)
+      ? body.contactPreference
+      : '';
     const rawText = typeof body.text === 'string' ? body.text.trim() : '';
     if (!rawText || rawText.length > MAX_TEXT_LENGTH) {
       return json(res, 400, { error: 'INVALID_TEXT' });
@@ -194,31 +181,37 @@ export default function handler(req, res) {
     if (anonymous && (!ANONYMOUS_PLACES.has(body.place) || !ANONYMOUS_RECIPIENTS.has(body.recipient))) {
       return json(res, 400, { error: 'INVALID_ANONYMOUS_DESTINATION' });
     }
+    const submission = {
+      status: anonymous || body.status === 'pendiente' ? 'pendiente' : 'nuevo',
+      priority: body.priority === 'critica' ? 'critica' : 'normal',
+      place: typeof body.place === 'string' ? cleanText(body.place, 30) : 'patio',
+      recipient: cleanText(body.recipient, 30) || 'guidance',
+      date: anonymous ? '' : cleanText(body.date, 40),
+      createdAt: anonymous ? '' : cleanText(body.createdAt, 40),
+      text: rawText,
+      context: anonymous ? '' : cleanText(body.context, MAX_CONTEXT_LENGTH),
+      ...(contactPreference && { contactPreference }),
+      ...(anonymous ? { anonymous: true, contextKey: 'chat_anon_context' } : guidedMetadata(body)),
+    };
+    const fingerprint = crypto.createHash('sha256').update(JSON.stringify(submission)).digest('hex');
     const previous = reports.get(id);
     if (previous) {
-      if (anonymous && previous.anonymous && previous.text === rawText &&
-        previous.place === body.place && previous.recipient === body.recipient) {
+      if (previous[submissionKey] === fingerprint) {
         return json(res, 200, { ok: true, id });
       }
       return json(res, 409, { error: 'REPORT_ALREADY_EXISTS' });
     }
 
     const nowIso = new Date().toISOString();
-    const initialStatus = anonymous ? 'pendiente' : ALLOWED_POST_STATUSES.has(body.status) ? body.status : 'nuevo';
-
     const record = {
       id,
-      status: initialStatus,
-      priority: body.priority === 'critica' ? 'critica' : 'normal',
-      place: typeof body.place === 'string' ? cleanText(body.place, 30) : 'patio',
-      recipient: cleanText(body.recipient, 30) || 'guidance',
-      date: anonymous ? nowIso : cleanText(body.date, 40) || nowIso,
-      createdAt: anonymous ? nowIso : cleanText(body.createdAt, 40) || nowIso,
+      ...submission,
+      date: submission.date || nowIso,
+      createdAt: submission.createdAt || nowIso,
       updatedAt: nowIso,
-      text: rawText,
-      context: anonymous ? '' : cleanText(body.context, MAX_CONTEXT_LENGTH),
-      ...(anonymous ? { anonymous: true, contextKey: 'chat_anon_context' } : guidedMetadata(body)),
-      statusHistory: normalizeStatusHistory(anonymous ? undefined : body.statusHistory, initialStatus, nowIso),
+      reviewedAt: null,
+      statusHistory: [{ status: submission.status, at: nowIso, note: '' }],
+      [submissionKey]: fingerprint,
     };
 
     reports.set(id, record);
@@ -249,6 +242,7 @@ export default function handler(req, res) {
     const nowIso = new Date().toISOString();
     report.status = body.status;
     report.updatedAt = nowIso;
+    if (REVIEWED_STATUSES.has(body.status)) report.reviewedAt ||= nowIso;
     report.statusHistory.push({
       status: body.status,
       at: nowIso,

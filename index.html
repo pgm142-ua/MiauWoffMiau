@@ -113,9 +113,9 @@
       </nav>
 
       <section class="toolbar" aria-label="Accesibilidad, idioma y controles rápidos" data-i18n-aria-label="toolbar_aria">
-        <button type="button" id="btn-read-page" class="tool-btn tool-btn-listen" aria-pressed="false" aria-label="Leer pantalla en voz alta" data-i18n-aria-label="a11y_listen_title" data-i18n-title="a11y_listen_title">
+        <button type="button" id="btn-read-page" class="tool-btn tool-btn-listen" aria-label="Escuchar esta pantalla">
           <svg class="i" aria-hidden="true"><use id="read-page-icon" href="#i-speaker"/></svg>
-          <span class="tool-label" data-i18n="a11y_listen">Escuchar</span>
+          <span id="read-page-label" class="tool-label">Escuchar esta pantalla</span>
         </button>
 
         <label for="lang-select" class="sr-only" data-i18n="lang_label">Idioma</label>
@@ -137,7 +137,7 @@
 
         <button type="button" id="btn-safe-exit" class="tool-btn tool-btn-exit" title="Salida rápida (Tecla Esc)" data-i18n-title="nav_exit_title">
           <svg class="i" aria-hidden="true"><use href="#i-exit"/></svg>
-          <span data-i18n="nav_exit">Salir</span> <kbd>Esc</kbd>
+          <span data-i18n="nav_exit">Salir</span> <kbd aria-hidden="true">Esc</kbd>
         </button>
       </section>
     </div>
@@ -173,11 +173,11 @@
           <p class="lead" data-i18n="home_lead">Este es un sitio tranquilo para contar cómo estás. Vamos despacio, una cosa cada vez.</p>
 
           <div class="home-cta-row">
-            <button type="button" class="hero-cta" data-action="start-talk">
-              <span data-i18n="home_cta">Empezar</span> <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            <button type="button" class="hero-cta" data-go="2-mode">
+              <span data-i18n="home_cta">Quiero contar algo</span> <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </button>
-            <button type="button" class="hero-cta-secondary" data-go="2-mode">
-              <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg> <span data-i18n="home_cta_direct">Contar ahora</span>
+            <button type="button" id="btn-home-support" class="hero-cta-secondary" aria-haspopup="dialog">
+              <svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg> <span data-i18n="home_support">Ajustar mis apoyos</span>
             </button>
           </div>
 
@@ -229,10 +229,11 @@
       <p class="lead-text" data-i18n="safe_desc">Introduce el código SAFE recibido. No hace falta indicar tu nombre.</p>
       <form id="form-safe-status" class="quick-text-bar">
         <label for="safe-status-code" class="sr-only" data-i18n="safe_code_label">Código SAFE</label>
-        <input id="safe-status-code" class="form-control" type="text" maxlength="12" autocomplete="off" placeholder="Ej. SAFE-342" data-i18n-placeholder="safe_code_ph" />
+        <input id="safe-status-code" class="form-control" type="text" maxlength="17" autocomplete="off" placeholder="Ej. SAFE-342" data-i18n-placeholder="safe_code_ph" />
         <button type="submit" class="btn btn-primary" data-i18n="safe_btn_check">Consultar</button>
       </form>
-      <div id="safe-status-result" class="info-banner hidden" role="status" aria-live="polite"></div>
+      <div id="safe-status-result" class="info-banner hidden" role="status" aria-live="polite" tabindex="-1"></div>
+      <button type="button" id="safe-status-retry" class="btn btn-outline hidden" data-i18n="report_delivery_retry">Reintentar envío</button>
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost" data-action="go-back">
           <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
@@ -297,8 +298,8 @@
         <button type="button" class="toggle-dis-card sc" data-dis-type="ciega" data-key="1" aria-pressed="false">
           <span class="ic" style="background:var(--butter-t)" aria-hidden="true"><svg class="i"><use href="#i-eye"/></svg></span>
           <div>
-            <span class="check-title" data-i18n="dis_ciega">1. Ver mejor / Voz</span>
-            <span class="check-desc" data-i18n="dis_ciega_d">Letra grande y voz</span>
+            <span class="check-title" data-i18n="dis_ciega">1. Letra grande</span>
+            <span class="check-desc" data-i18n="dis_ciega_d">Aumenta el tamaño del texto</span>
           </div>
         </button>
 
@@ -314,7 +315,7 @@
           <span class="ic" style="background:var(--lav-t)" aria-hidden="true"><svg class="i"><use href="#i-picto"/></svg></span>
           <div>
             <span class="check-title" data-i18n="dis_muda">3. Hablar con dibujos</span>
-            <span class="check-desc" data-i18n="dis_muda_d">Pictogramas y voz prestada</span>
+            <span class="check-desc" data-i18n="dis_muda_d">Construye frases con pictogramas</span>
           </div>
         </button>
 
@@ -329,7 +330,7 @@
         <button type="button" class="toggle-dis-card sc" data-dis-type="tea" data-key="5" aria-pressed="false">
           <span class="ic" style="background:var(--primary-t)" aria-hidden="true"><svg class="i"><use href="#i-still"/></svg></span>
           <div>
-            <span class="check-title" data-i18n="dis_tea">5. TEA / Calma</span>
+            <span class="check-title" data-i18n="dis_tea">5. Sin movimiento</span>
             <span class="check-desc" data-i18n="dis_tea_d">Sin movimientos</span>
           </div>
         </button>
@@ -399,39 +400,45 @@
     </section>
 
     <!-- ================================================================
-         SEGUNDA PANTALLA: ELEGIR ENTRE ADAPTADO O NO ADAPTADO
+         ELEGIR CÓMO CONTARLO
          ================================================================ -->
     <section id="screen-2-mode" class="card step-section hidden" aria-labelledby="title-screen-2">
-      <div class="step-badge" data-i18n="s2_badge">Pantalla 2</div>
-      <h1 id="title-screen-2" data-i18n="s2_title">¿Cómo quieres hablar?</h1>
-      <p class="lead-text" data-i18n="s2_desc">Elige el modo más fácil para ti:</p>
+      <h1 id="title-screen-2" data-i18n="s2_title">¿Cómo prefieres contarlo?</h1>
 
       <div class="choice-grid" role="group" aria-labelledby="title-screen-2">
-        <button type="button" class="choice-card" data-action="choose-mode" data-value="adaptado" data-key="1">
+        <button type="button" class="choice-card" data-action="begin-report" data-value="adapted-1" data-key="1">
           <span class="choice-emoji" aria-hidden="true"><svg width="40" height="40"><use href="#i-picto"/></svg></span>
-          <span class="choice-title" data-i18n="mode_ad_title">1. Adaptado</span>
-          <span class="choice-desc" data-i18n="mode_ad_desc">Con dibujos fáciles</span>
+          <span class="choice-title" data-i18n="mode_drawings">Con dibujos</span>
+          <span class="choice-desc" data-i18n="mode_drawings_desc">Elige dibujos para contar cómo te sientes.</span>
           <span id="mode-adapted-recommendation" class="choice-recommendation hidden" data-i18n="mode_recommended">Te recomendamos esta opción</span>
         </button>
 
-        <button type="button" class="choice-card" data-action="choose-mode" data-value="no_adaptado" data-key="2">
+        <button type="button" class="choice-card" data-action="begin-report" data-value="no-adapted" data-key="2">
           <span class="choice-emoji" aria-hidden="true"><svg width="40" height="40"><use href="#i-chat"/></svg></span>
-          <span class="choice-title" data-i18n="mode_no_title">2. No adaptado</span>
-          <span class="choice-desc" data-i18n="mode_no_desc">Chat con voz y anónimo</span>
+          <span class="choice-title" data-i18n="mode_write">Escribiendo o dictando</span>
+          <span class="choice-desc" data-i18n="mode_write_desc">Usa el teclado o el micrófono en el chat.</span>
         </button>
 
-        <button type="button" id="mode-caa" class="choice-card hidden" data-go="caa" data-key="3">
-          <span class="choice-emoji" aria-hidden="true"><svg width="40" height="40"><use href="#i-picto"/></svg></span>
-          <span class="choice-title" data-i18n="mode_caa_title">3. Tablero de comunicación</span>
-          <span class="choice-desc" data-i18n="caa_title">Habla tocando dibujos</span>
-          <span class="choice-recommendation" data-i18n="mode_recommended">Te recomendamos esta opción</span>
-        </button>
-
-        <button type="button" id="mode-guided-story" class="choice-card hidden" data-action="choose-guided-story" data-key="4">
-          <span class="choice-emoji" aria-hidden="true"><svg width="40" height="40"><use href="#i-chat"/></svg></span>
-          <span class="choice-title" data-i18n="mode_guided_title">4. No sé por qué</span>
-          <span class="choice-desc" data-i18n="story_entry_btn">Contar mi día</span>
+        <button type="button" class="choice-card" data-action="begin-report" data-value="guided-help" data-key="3">
+          <span class="choice-emoji" aria-hidden="true"><svg width="40" height="40"><use href="#i-steps"/></svg></span>
+          <span class="choice-title" data-i18n="mode_questions">Con preguntas cortas</span>
+          <span class="choice-desc" data-i18n="mode_questions_desc">Responde «Sí», «No» o «No lo sé».</span>
           <span id="mode-guided-recommendation" class="choice-recommendation hidden" data-i18n="mode_recommended">Te recomendamos esta opción</span>
+        </button>
+      </div>
+
+      <div class="subtle-links-row">
+        <button type="button" class="btn btn-soft" data-go="urgent-choice">
+          <svg class="i" aria-hidden="true"><use href="#i-hand"/></svg> <span data-i18n="mode_feeling_bad">Estoy mal y no sé por qué</span>
+        </button>
+        <button type="button" class="btn btn-soft" data-action="begin-report" data-value="witness">
+          <svg class="i" aria-hidden="true"><use href="#i-eye"/></svg> <span data-i18n="mode_witness">Quiero contar algo que he visto</span>
+        </button>
+        <button type="button" id="mode-caa" class="btn btn-soft hidden" data-go="caa">
+          <svg class="i" aria-hidden="true"><use href="#i-picto"/></svg> <span data-i18n="caa_title">Habla tocando dibujos</span>
+        </button>
+        <button type="button" id="mode-guided-story" class="btn btn-soft hidden" data-action="choose-guided-story">
+          <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg> <span data-i18n="story_entry_btn">Contar mi día</span>
         </button>
       </div>
 
@@ -479,6 +486,25 @@
         <button type="button" class="btn btn-ghost" data-action="go-back">
           <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
         </button>
+      </div>
+    </section>
+
+    <section id="screen-urgent-choice" class="card step-section hidden" aria-labelledby="title-urgent-choice">
+      <h1 id="title-urgent-choice" data-i18n="report_urgent_title">Estoy mal y no sé por qué</h1>
+      <p class="lead-text" data-i18n="report_urgent_desc">Puedes avisar a orientación sin explicar qué ha pasado.</p>
+      <div class="form-group">
+        <label for="urgent-report-contact" data-i18n="report_contact_label">¿Cómo prefieres que se acerquen a ti? (Opcional)</label>
+        <select id="urgent-report-contact" class="form-control">
+          <option value="" data-i18n="report_contact_none">Sin preferencia indicada</option>
+          <option value="private" data-i18n="report_contact_private">Prefiero hablar en privado</option>
+          <option value="written" data-i18n="report_contact_written">Me ayuda que me escriban</option>
+          <option value="unsure" data-i18n="report_contact_unsure">Aún no lo sé</option>
+        </select>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost" data-action="go-back" data-i18n="back">Volver</button>
+        <button type="button" class="btn btn-soft" data-action="begin-report" data-value="guided-help" data-i18n="report_urgent_explain">Ayúdame a explicarlo</button>
+        <button type="button" id="btn-urgent-send" class="btn btn-primary" data-i18n="report_urgent_send">Avisar a orientación ahora</button>
       </div>
     </section>
 
@@ -620,8 +646,12 @@
     <section id="screen-guided-help" class="card step-section hidden" aria-labelledby="title-guided-help">
       <div class="step-badge" data-i18n="gh_badge">Ayuda · Sin causa definida</div>
       <h1 id="title-guided-help" data-i18n="gh_title">¿Qué ha pasado?</h1>
-      <p class="lead-text" data-i18n="gh_desc">Puedes elegir varias respuestas. No hace falta saberlo todo.</p>
+      <p class="lead-text" data-i18n="gh_intro">Puedes pedir ayuda aunque te cueste explicar qué ha pasado.</p>
+      <button type="button" id="btn-guided-talk" class="btn btn-primary" data-i18n="gh_talk">Quiero hablar con alguien</button>
 
+      <details id="guided-help-questions" class="quick-input-details">
+        <summary data-i18n="gh_questions">Responder algunas preguntas</summary>
+        <p class="lead-text" data-i18n="gh_desc">Puedes elegir varias respuestas. No hace falta saberlo todo.</p>
       <div class="soft-box">
         <strong class="form-label" data-i18n="gh_body_title">¿Qué notas en tu cuerpo o entorno?</strong>
         <div class="chip-grid" role="group" aria-label="Señales corporales y sensoriales" data-i18n-aria-label="gh_body_aria">
@@ -693,11 +723,12 @@
         </div>
       </div>
 
+        <button type="button" id="btn-review-guided-help" class="btn btn-primary" data-i18n="report_review_button">Revisar el aviso</button>
+      </details>
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost" data-action="go-back">
           <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
         </button>
-        <button type="button" id="btn-send-guided-help" class="btn btn-primary" data-i18n="gh_btn_send">Enviar ayuda sin causa definida</button>
       </div>
     </section>
 
@@ -706,19 +737,21 @@
          ================================================================ -->
     <section id="screen-adapted-3" class="card step-section hidden" aria-labelledby="title-adapted-3">
       <div class="step-badge" data-i18n="ad3_badge">Adaptado · 3 de 3</div>
-      <h1 id="title-adapted-3" data-i18n="ad3_title">Enviar al profesor</h1>
-      <p class="lead-text" data-i18n="ad3_desc">Tu mensaje está listo:</p>
+      <h1 id="title-adapted-3" data-i18n="report_prepare_title">Prepara tu aviso</h1>
 
       <div id="adapted-summary-box" class="soft-box" style="font-size: 1.35rem; font-weight: 700;"></div>
 
       <div class="soft-box">
-        <span id="adapted-place-label" class="form-label" data-i18n="ad3_where_label">¿Dónde ha pasado? (Toca uno):</span>
+        <span id="adapted-place-label" class="form-label" data-i18n="report_place_optional">¿Dónde ha pasado? (Opcional)</span>
         <div class="chip-grid" id="adapted-place-pills" role="group" aria-labelledby="adapted-place-label">
-          <button type="button" class="chip-btn selected" data-adapted-place="patio" aria-pressed="true" data-i18n="place_patio">Patio / Recreo</button>
+          <button type="button" class="chip-btn" data-adapted-place="patio" aria-pressed="false" aria-controls="adapted-patio-picker" data-i18n="place_patio">Patio / Recreo</button>
           <button type="button" class="chip-btn" data-adapted-place="hallways" aria-pressed="false" data-i18n="place_hallways">Pasillos / Baños</button>
           <button type="button" class="chip-btn" data-adapted-place="class" aria-pressed="false" data-i18n="place_class">En clase</button>
           <button type="button" class="chip-btn" data-adapted-place="entrance" aria-pressed="false" data-i18n="place_entrance">Entrada / Salida</button>
+          <button type="button" class="chip-btn" data-adapted-place="unknown" aria-pressed="false" data-i18n="report_place_unknown">No lo sé</button>
+          <button type="button" class="chip-btn" data-adapted-place="private" aria-pressed="false" data-i18n="report_place_private">Prefiero no decirlo</button>
         </div>
+        <div id="adapted-patio-picker" class="hidden"></div>
       </div>
 
       <div id="mute-quick-phrases-adapted" class="quick-phrases-box">
@@ -733,54 +766,123 @@
       <div class="form-row">
         <div class="form-group">
           <label for="adapted-school" class="form-label" data-i18n="ad3_school_label">Tu nombre o clase (opcional, puede ser anónimo)</label>
-          <input type="text" id="adapted-school" class="form-control" placeholder="Ej. Leo - 2.º B (o déjalo vacío)" data-i18n-placeholder="ad3_school_ph" />
+          <input type="text" id="adapted-school" class="form-control" maxlength="200" placeholder="Ej. Leo - 2.º B (o déjalo vacío)" data-i18n-placeholder="ad3_school_ph" />
         </div>
         <div class="form-group">
           <div class="label-with-action">
             <label for="adapted-note" class="form-label" data-i18n="ad3_note_label">Nota o pictogramas (opcional)</label>
             <div>
-              <button type="button" id="btn-open-caa-from-adapted" class="btn-mini">
-                <svg class="i" aria-hidden="true"><use href="#i-picto"/></svg> <span data-i18n="ad3_btn_caa">Pictogramas CAA</span>
+              <button type="button" id="btn-open-caa-from-adapted" class="btn-mini" data-caa-input="adapted-note">
+                <svg class="i" aria-hidden="true"><use href="#i-picto"/></svg> <span data-i18n="report_continue_drawings">Seguir con dibujos</span>
               </button>
               <button type="button" id="btn-voice-adapted" class="btn-mini">
                 <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="ad3_btn_dictate">Dictar</span>
               </button>
             </div>
           </div>
-          <input type="text" id="adapted-note" class="form-control" placeholder="Pulsa Dictar o una frase rápida..." data-i18n-placeholder="ad3_note_ph" />
+          <input type="text" id="adapted-note" class="form-control" maxlength="2000" placeholder="Pulsa Dictar o una frase rápida..." data-i18n-placeholder="ad3_note_ph" />
         </div>
       </div>
 
       <div class="send-teacher-cta" style="margin: 22px 0;">
-        <button type="button" id="btn-send-to-teacher" class="btn btn-primary btn-huge" data-key="1">
-          <svg class="i" aria-hidden="true"><use href="#i-send"/></svg> <span data-i18n="btn_send_prof">ENVIAR AL PROFESOR</span>
+        <button type="button" id="btn-review-adapted" class="btn btn-primary btn-huge" data-key="1">
+          <span data-i18n="report_review_button">Revisar el aviso</span>
         </button>
-      </div>
-
-      <div id="adapted-sent-confirm" class="info-banner hidden" role="status" aria-live="polite">
-        <strong style="font-size: 1.25rem;">
-          <svg class="i" aria-hidden="true"><use href="#i-check"/></svg> <span data-i18n="ad3_sent_prefix">Enviado al profesor. Código:</span> <span id="adapted-safe-code">SAFE-108</span>
-        </strong>
-        <div class="report-actions">
-          <button type="button" id="btn-speak-for-me" class="btn btn-soft">
-            <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="ad3_btn_speak_teacher">Leer en voz alta al profesor</span>
-          </button>
-          <button type="button" id="btn-adapted-to-calm" class="btn btn-soft" data-go="calm">
-            <svg class="i" aria-hidden="true"><use href="#i-leaf"/></svg> <span data-i18n="ad3_btn_calm">Ir al Rincón de Calma</span>
-          </button>
-          <button type="button" id="btn-adapted-to-feedback" class="btn btn-primary">
-            <span data-i18n="ad3_btn_feedback">Ver Feedback (4 caras)</span> <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-          </button>
-          <button type="button" id="btn-adapted-to-teacher-panel" class="btn btn-soft">
-            <svg class="i" aria-hidden="true"><use href="#i-people"/></svg> <span data-i18n="ad3_btn_teacher">Ver en Panel Profe</span>
-          </button>
-        </div>
       </div>
 
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost" data-action="go-back">
           <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
         </button>
+        <button type="button" class="btn btn-soft" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
+      </div>
+    </section>
+
+    <section id="screen-witness" class="card step-section hidden" aria-labelledby="title-witness">
+      <h1 id="title-witness" data-i18n="witness_title">Cuéntanos lo que observaste</h1>
+      <form id="form-witness">
+        <div class="form-group">
+          <div class="label-with-action">
+            <label for="witness-observation" data-i18n="witness_observation">¿Qué viste o escuchaste?</label>
+            <button type="button" class="btn-mini" data-caa-input="witness-observation" data-i18n="report_continue_drawings">Seguir con dibujos</button>
+          </div>
+          <textarea id="witness-observation" class="form-control" rows="4" maxlength="1500" required></textarea>
+        </div>
+        <div class="form-group">
+          <div class="label-with-action">
+            <label for="witness-concern" data-i18n="witness_concern">¿Qué te preocupa ahora?</label>
+            <button type="button" class="btn-mini" data-caa-input="witness-concern" data-i18n="report_continue_drawings">Seguir con dibujos</button>
+          </div>
+          <textarea id="witness-concern" class="form-control" rows="3" maxlength="700"></textarea>
+        </div>
+        <div class="nav-actions">
+          <button type="button" class="btn btn-ghost" data-action="go-back" data-i18n="back">Volver</button>
+          <button type="button" class="btn btn-soft" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
+          <button type="submit" class="btn btn-primary" data-i18n="report_review_button">Revisar el aviso</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="screen-report-review" class="card step-section hidden" aria-labelledby="title-report-review">
+      <h1 id="title-report-review" data-i18n="report_review_title">Esto es lo que recibirá el centro</h1>
+      <p id="report-review-empty" class="lead-text hidden" data-i18n="report_review_empty">Todavía no hay un aviso para revisar.</p>
+      <form id="form-report-review" class="hidden">
+        <div class="form-group">
+          <label for="report-review-text" class="form-label" data-i18n="report_review_label">Puedes cambiar el mensaje aquí</label>
+          <textarea id="report-review-text" class="form-control" rows="5" maxlength="2400" required></textarea>
+        </div>
+        <dl class="soft-box">
+          <dt data-i18n="report_review_recipient">Para</dt>
+          <dd id="report-review-recipient"></dd>
+          <dt data-i18n="report_review_place">Lugar</dt>
+          <dd id="report-review-place"></dd>
+          <div id="report-review-context-row">
+            <dt data-i18n="report_review_context">Datos del aviso</dt>
+            <dd id="report-review-context"></dd>
+          </div>
+        </dl>
+        <div class="form-group">
+          <label for="report-contact" data-i18n="report_contact_label">¿Cómo prefieres que se acerquen a ti? (Opcional)</label>
+          <select id="report-contact" class="form-control">
+            <option value="" data-i18n="report_contact_none">Sin preferencia indicada</option>
+            <option value="private" data-i18n="report_contact_private">Prefiero hablar en privado</option>
+            <option value="written" data-i18n="report_contact_written">Me ayuda que me escriban</option>
+            <option value="unsure" data-i18n="report_contact_unsure">Aún no lo sé</option>
+          </select>
+        </div>
+        <div class="nav-actions">
+          <button type="button" class="btn btn-ghost" data-action="go-back" data-i18n="report_review_back">Cambiar respuestas</button>
+          <button type="button" class="btn btn-soft" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
+          <button type="submit" class="btn btn-primary" data-i18n="report_review_send">Enviar aviso</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="screen-report-receipt" class="card step-section hidden" aria-labelledby="title-report-receipt">
+      <h1 id="title-report-receipt" data-i18n="report_receipt_title">Estado de tu aviso</h1>
+      <div id="report-receipt-details" class="hidden">
+        <div class="info-banner" role="status">
+          <strong id="report-receipt-status" tabindex="-1"></strong>
+          <p id="report-receipt-code"></p>
+        </div>
+        <div class="report-actions">
+          <button type="button" id="btn-receipt-retry" class="btn btn-primary hidden" data-i18n="report_delivery_retry">Reintentar envío</button>
+          <button type="button" id="btn-receipt-check" class="btn btn-soft" data-i18n="safe_btn_check">Consultar estado</button>
+          <button type="button" id="btn-speak-for-me" class="btn btn-soft">
+            <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="ad3_btn_speak_teacher">Leer en voz alta al profesor</span>
+          </button>
+          <button type="button" id="btn-adapted-to-calm" class="btn btn-soft" data-go="calm">
+            <svg class="i" aria-hidden="true"><use href="#i-leaf"/></svg> <span data-i18n="ad3_btn_calm">Ir al Rincón de Calma</span>
+          </button>
+          <button type="button" class="btn btn-soft" data-go="feedback">
+            <span data-i18n="fb_plan_title">Tu plan de ayuda</span> <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" id="btn-receipt-open-lookup" class="btn btn-soft hidden" data-go="safe-status" data-i18n="home_chip_safe_status">Consultar mi aviso</button>
+        <button type="button" class="btn btn-ghost" data-go="home" data-i18n="nav_home">Inicio</button>
       </div>
     </section>
 
@@ -803,10 +905,14 @@
         <button type="button" id="btn-story-read-intro" class="btn btn-soft">
           <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="story_btn_read_intro">Escuchar explicación</span>
         </button>
+        <button type="button" class="btn btn-soft" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
       </div>
 
       <div class="story-input-card">
-        <label for="daily-story-input" class="form-label" data-i18n="story_input_label">¿Qué ha pasado hoy?</label>
+        <div class="label-with-action">
+          <label for="daily-story-input" class="form-label" data-i18n="story_input_label">¿Qué ha pasado hoy?</label>
+          <button type="button" class="btn-mini" data-caa-input="daily-story-input" data-i18n="report_continue_drawings">Seguir con dibujos</button>
+        </div>
         <textarea id="daily-story-input" class="form-control" rows="4" placeholder="Escribe o pulsa el botón para hablar..." data-i18n-placeholder="story_input_ph"></textarea>
         <div class="story-dictate-bar">
           <button type="button" id="btn-voice-daily-story" class="btn btn-soft">
@@ -844,29 +950,9 @@
 
           <div class="send-teacher-cta">
             <button type="button" id="btn-story-send-teacher" class="btn btn-primary btn-huge">
-              <svg class="i" aria-hidden="true"><use href="#i-send"/></svg> <span data-i18n="story_btn_send">Enviar al profesor</span>
+              <span data-i18n="report_review_button">Revisar el aviso</span>
             </button>
           </div>
-        </div>
-      </div>
-
-      <div id="daily-story-sent-confirm" class="info-banner hidden" role="status">
-        <strong style="font-size: 1.25rem;">
-          <svg class="i" aria-hidden="true"><use href="#i-check"/></svg> <span data-i18n="story_sent_prefix">Enviado al profesor. Código:</span> <span id="daily-story-safe-code">SAFE-200</span>
-        </strong>
-        <div class="report-actions">
-          <button type="button" id="btn-story-speak-sent" class="btn btn-soft">
-            <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="ad3_btn_speak_teacher">Leer en voz alta al profesor</span>
-          </button>
-          <button type="button" id="btn-story-to-calm" class="btn btn-soft" data-go="calm">
-            <svg class="i" aria-hidden="true"><use href="#i-leaf"/></svg> <span data-i18n="ad3_btn_calm">Ir al Rincón de Calma</span>
-          </button>
-          <button type="button" id="btn-story-to-feedback" class="btn btn-primary" data-go="feedback">
-            <span data-i18n="ad3_btn_feedback">Ver Feedback (4 caras)</span> <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-          </button>
-          <button type="button" id="btn-story-to-teacher-panel" class="btn btn-soft" data-go="teacher-panel">
-            <svg class="i" aria-hidden="true"><use href="#i-people"/></svg> <span data-i18n="ad3_btn_teacher">Ver en Panel Profe</span>
-          </button>
         </div>
       </div>
 
@@ -895,13 +981,13 @@
                 <p class="chat-who-status">
                   <i class="chat-dot-online" aria-hidden="true"></i>
                   <span id="gemini-status-pill" data-i18n="chat_status_local">🔒 Modo Anónimo Local</span>
-                  <span class="chat-sub-extra"> · <span data-i18n="chat_nube_subtitle">nadie sabrá que eres tú</span></span>
+                  <span class="chat-sub-extra"> · <span data-i18n="chat_nube_subtitle">Puedes enviar el aviso sin poner tu nombre</span></span>
                 </p>
               </div>
               <div class="chat-head-actions">
-                <button type="button" class="chat-pill chat-pill-calm" data-go="calm" title="Rincón de Calma" data-i18n-title="calm_badge">
+                <button type="button" class="chat-pill chat-pill-calm" data-go="calm" aria-label="Necesito una pausa" title="Necesito una pausa" data-i18n-aria-label="report_pause" data-i18n-title="report_pause">
                   <span aria-hidden="true">🫧</span>
-                  <span class="chat-pill-label" data-i18n="nav_calm">Calma</span>
+                  <span class="chat-pill-label" data-i18n="report_pause">Necesito una pausa</span>
                 </button>
                 <button type="button" id="btn-chat-sos" class="chat-pill chat-pill-sos" aria-expanded="false" aria-controls="chat-sos-banner" title="Ayuda ya" data-i18n-title="chat_sos_btn">
                   <span aria-hidden="true">🆘</span>
@@ -910,7 +996,7 @@
                 <button type="button" id="btn-chat-menu" class="chat-icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-more-menu" aria-label="Más opciones" data-i18n-aria-label="chat_more_options">⋯</button>
 
                 <div class="chat-menu" id="chat-more-menu" role="menu" aria-label="Más opciones" data-i18n-aria-label="chat_more_options">
-                  <button type="button" id="btn-toggle-auto-tts" role="menuitemcheckbox" aria-checked="true" data-i18n="chat_bot_voice_on">🔊 Voz bot: Sí</button>
+                  <button type="button" id="btn-toggle-auto-tts" role="menuitemcheckbox" aria-checked="false">🔇 Voz bot: No</button>
                   <button type="button" id="btn-chat-font-size" role="menuitem">
                     <span aria-hidden="true">🔤</span>
                     <span data-i18n="a11y_size_title">Cambiar tamaño de letra</span>
@@ -986,6 +1072,7 @@
                 </button>
               </div>
             </form>
+            <button type="button" class="btn-mini chat-drawings" data-caa-input="chat-input" data-i18n="report_continue_drawings">Seguir con dibujos</button>
           </section>
 
           <!-- ====================== PANEL TU AVISO EN VIVO ====================== -->
@@ -1081,14 +1168,6 @@
                         <span data-i18n="place_entrance">Entrada / Salida</span>
                       </button>
                     </div>
-                    <label for="anon-place" class="sr-only" data-i18n="chat_anon_where">¿Dónde ocurre?</label>
-                    <select id="anon-place" class="sr-only" tabindex="-1" aria-hidden="true">
-                      <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
-                      <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
-                      <option value="class" data-i18n="place_class">En clase</option>
-                      <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
-                      <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
-                    </select>
                   </div>
                 </div>
 
@@ -1120,7 +1199,7 @@
                     </div>
                     <div class="chat-slot-what-input-row">
                       <label for="anon-extra" class="sr-only" data-i18n="chat_anon_summary_label">Resumen o mensaje anónimo</label>
-                      <input type="text" id="anon-extra" class="form-control chat-slot-input" maxlength="2400" placeholder="Escribe qué ocurre (o se enviará lo hablado en el chat)" data-i18n-placeholder="chat_anon_summary_ph" />
+                      <input type="text" id="anon-extra" class="form-control chat-slot-input" maxlength="2400" placeholder="Escribe qué ocurre" data-i18n-placeholder="chat_anon_summary_ph" />
                       <button type="button" class="btn btn-primary chat-slot-done-btn" data-close-editor="what" data-i18n="chat_slot_done">Listo</button>
                     </div>
                   </div>
@@ -1154,27 +1233,61 @@
                         <span data-i18n="recipient_director">Dirección / Convivencia</span>
                       </button>
                     </div>
-                    <label for="anon-recipient" class="sr-only" data-i18n="chat_anon_who">¿A quién avisamos?</label>
-                    <select id="anon-recipient" class="sr-only" tabindex="-1" aria-hidden="true">
-                      <option value="guidance" data-i18n="recipient_guidance">Orientación y Bienestar</option>
-                      <option value="tutor" data-i18n="recipient_tutor">Tutor/a del grupo</option>
-                      <option value="director" data-i18n="recipient_director">Dirección / Convivencia</option>
-                    </select>
                   </div>
                 </div>
 
                 <div class="chat-safe-note">
                   <img src="./assets/arasaac/privado.png" alt="" width="34" height="34" />
-                  <span data-i18n-html="chat_safe_note"><b>No se envía</b> tu nombre, tu curso ni tu foto. Solo lo que ves aquí arriba.</span>
+                  <span data-i18n="chat_safe_note">Puedes enviar el aviso sin poner tu nombre. Revisa el texto y quita los datos que prefieras guardar para ti.</span>
                 </div>
               </div>
 
-              <div class="chat-report-sent" id="chat-report-sent" role="status">
+              <form id="form-chat-review" class="chat-slots-wrap hidden" aria-labelledby="chat-review-title">
+                <h3 id="chat-review-title" tabindex="-1" data-i18n="chat_review_title">Esto es lo que recibirá el centro</h3>
+                <p id="chat-review-privacy" class="chat-report-sub" data-i18n="chat_safe_note">Puedes enviar el aviso sin poner tu nombre. Revisa el texto y quita los datos que prefieras guardar para ti.</p>
+                <div>
+                  <label for="chat-review-text" data-i18n="chat_slot_what">¿Qué ha pasado?</label>
+                  <textarea id="chat-review-text" class="form-control" rows="4" maxlength="2400" required aria-describedby="chat-review-privacy"></textarea>
+                </div>
+                <div>
+                  <label for="anon-place" data-i18n="chat_anon_where">¿Dónde ocurre?</label>
+                  <select id="anon-place" class="form-control">
+                    <option value="" data-i18n="chat_review_no_place">Lugar sin indicar</option>
+                    <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
+                    <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
+                    <option value="class" data-i18n="place_class">En clase</option>
+                    <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
+                    <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="anon-recipient" data-i18n="chat_anon_who">¿A quién avisamos?</label>
+                  <select id="anon-recipient" class="form-control">
+                    <option value="guidance" data-i18n="recipient_guidance">Orientación y Bienestar</option>
+                    <option value="tutor" data-i18n="recipient_tutor">Tutor/a del grupo</option>
+                    <option value="director" data-i18n="recipient_director">Dirección / Convivencia</option>
+                  </select>
+                </div>
+                <p id="chat-review-priority" class="chat-report-sub"></p>
+                <div>
+                  <label for="chat-report-contact" data-i18n="report_contact_label">¿Cómo prefieres que se acerquen a ti? (Opcional)</label>
+                  <select id="chat-report-contact" class="form-control">
+                    <option value="" data-i18n="report_contact_none">Sin preferencia indicada</option>
+                    <option value="private" data-i18n="report_contact_private">Prefiero hablar en privado</option>
+                    <option value="written" data-i18n="report_contact_written">Me ayuda que me escriban</option>
+                    <option value="unsure" data-i18n="report_contact_unsure">Aún no lo sé</option>
+                  </select>
+                </div>
+                <button type="button" id="btn-back-chat-review" class="btn btn-ghost" data-i18n="chat_review_back">Volver al borrador</button>
+              </form>
+
+              <div class="chat-report-sent" id="chat-report-sent">
                 <div class="chat-sent-icon" aria-hidden="true">💚</div>
-                <h2 data-i18n="chat_sent_title">¡Aviso enviado!</h2>
-                <div id="anon-confirm-msg" class="info-banner hidden" role="status"></div>
-                <p class="chat-report-sub" data-i18n="chat_sent_desc">El equipo del centro lo recibirá sin tu nombre. Has sido muy valiente. Puedes seguir hablando con Nube cuando quieras.</p>
+                <h2 id="chat-receipt-title" tabindex="-1" data-i18n="chat_sent_title">Estado del aviso</h2>
+                <div id="anon-confirm-msg" class="info-banner" role="status"></div>
+                <p class="chat-report-sub" data-i18n="chat_sent_desc">Guarda el código de seguimiento para consultar el estado de tu aviso.</p>
                 <div class="chat-sent-actions">
+                  <button type="button" id="btn-retry-chat-report" class="btn btn-soft hidden" data-i18n="chat_anon_retry">Reintentar el envío</button>
                   <button type="button" class="chat-pill chat-pill-calm" data-go="calm">
                     <span aria-hidden="true">🫧</span>
                     <span data-i18n="ad3_btn_calm">Ir al Rincón de Calma</span>
@@ -1188,9 +1301,12 @@
             </div>
 
             <div class="chat-report-foot">
-              <button type="button" id="btn-submit-anon" class="chat-btn-send" disabled>
+              <button type="button" id="btn-review-anon" class="chat-btn-send" disabled>
+                <span data-i18n="chat_review_button">Revisar aviso</span>
+              </button>
+              <button type="submit" form="form-chat-review" id="btn-submit-anon" class="chat-btn-send hidden" disabled>
                 <span aria-hidden="true">📨</span>
-                <span data-i18n="chat_send_anon_short">Enviar sin mi nombre</span>
+                <span data-i18n="chat_send_anon_short">Enviar aviso</span>
               </button>
               <p class="chat-foot-note" id="chat-report-foot-note" data-i18n="chat_foot_hint">Cuéntale a Nube qué pasa para poder enviarlo</p>
             </div>
@@ -1315,12 +1431,12 @@
           <div id="urgent-help-alert" class="urgent-alert hidden" role="alert" data-i18n-html="q_urgent_alert">
             <strong>Importante:</strong> Si estás en peligro ahora mismo, acude a un adulto cercano o llama al <strong>112</strong> / <strong>900 018 018</strong>.
           </div>
-          <div id="q-safe-confirm" class="info-banner hidden" role="status" aria-live="polite"></div>
         </fieldset>
 
         <div class="form-group">
           <div class="label-with-action">
             <label for="q-situation-text" class="form-label" data-i18n="q_q7">7. ¿Quieres añadir algo más con tus palabras o con voz? (Opcional)</label>
+            <button type="button" class="btn-mini" data-caa-input="q-situation-text" data-i18n="report_continue_drawings">Seguir con dibujos</button>
             <button type="button" id="btn-voice-q" class="btn-mini" data-i18n="q_btn_voice">Dictar por voz</button>
           </div>
           <textarea id="q-situation-text" class="form-control" rows="2" placeholder="Puedes escribir o pulsar Dictar por voz..." data-i18n-placeholder="q_q7_ph"></textarea>
@@ -1342,8 +1458,9 @@
             <button type="button" id="btn-q-to-chat" class="btn btn-soft">
               <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg> <span data-i18n="q_btn_chat">Ir al Chatbot</span>
             </button>
+            <button type="button" class="btn btn-soft" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
             <button type="submit" class="btn btn-primary">
-              <svg class="i" aria-hidden="true"><use href="#i-send"/></svg> <span data-i18n="q_btn_submit">Enviar Cuestionario al Profesor</span>
+              <span data-i18n="report_review_button">Revisar el aviso</span>
             </button>
           </div>
         </div>
@@ -1481,7 +1598,7 @@
          ================================================================ -->
     <section id="screen-calm" class="card step-section hidden" aria-labelledby="title-calm">
       <div class="calm-box">
-        <span id="title-calm" class="step-badge" data-i18n="calm_badge">Rincón de Calma</span>
+        <h1 id="title-calm" data-i18n="calm_badge">Rincón de Calma</h1>
 
         <div class="calm-orb" id="breathing-circle">
           <span class="o1" aria-hidden="true"></span>
@@ -1490,23 +1607,22 @@
           <svg class="buddy" aria-hidden="true"><use href="#buddy-calm"/></svg>
         </div>
 
-        <h1 id="breathing-text" data-i18n="calm_inhale">Coge aire despacio…</h1>
-        <p class="lead-text" data-i18n="calm_desc">Nube se hace grande cuando coges aire y pequeña cuando lo sueltas.</p>
+        <p class="lead-text" data-i18n="calm_static">Coge aire despacio y suéltalo con suavidad. Repite a tu ritmo.</p>
+        <p id="breathing-text" role="status"></p>
 
-        <div class="calm-prog" aria-hidden="true">
-          <i class="on"></i><i class="on"></i><i class="half"></i><i></i><i></i>
+        <div id="calm-progress" class="calm-prog hidden" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i>
         </div>
 
         <div class="calm-ctrl report-actions" style="justify-content: center;">
-          <button type="button" class="btn btn-ghost" data-action="go-back">
+          <button type="button" id="btn-calm-return-report" class="btn btn-ghost hidden" data-i18n="calm_return_phrase">Volver a mi frase</button>
+          <button type="button" id="btn-calm-back" class="btn btn-ghost" data-action="go-back">
             <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="calm_back">Ya estoy mejor</span>
           </button>
           <button type="button" id="btn-calm-sound" class="btn btn-soft">
             <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="calm_btn_sound">Guía de respiración por voz</span>
           </button>
-          <button type="button" id="btn-calm-pause" class="btn btn-ghost" aria-pressed="false">
-            <svg class="i" aria-hidden="true"><use href="#i-pause"/></svg> <span data-i18n="calm_pause">Pausa</span>
-          </button>
+          <button type="button" id="btn-calm-toggle" class="btn btn-primary">Empezar respiración</button>
         </div>
       </div>
     </section>
@@ -1515,7 +1631,6 @@
          FEEDBACK FINAL: 4 CARAS CALMA + EXPLICACIÓN COMPLETA
          ================================================================ -->
     <section id="screen-feedback" class="card step-section hidden" aria-labelledby="title-feedback">
-      <div class="step-badge" data-i18n="fb_badge">Aviso Recibido · Feedback</div>
       <h1 id="title-feedback" data-i18n="fb_title">¿Cómo te sientes ahora?</h1>
       <p class="lead-text" data-i18n="fb_desc">Toca una de las 4 caras para ver tu plan de ayuda:</p>
 
@@ -1590,35 +1705,45 @@
       <div class="step-badge" data-i18n="caa_badge">Voz Prestada · Tablero CAA</div>
       <h1 id="title-caa" data-i18n="caa_title">Habla tocando dibujos</h1>
       <p class="lead-text" data-i18n="caa_desc">Toca los pictogramas para formar tu frase:</p>
+      <button type="button" id="btn-show-help-screen" class="btn btn-soft" data-i18n="report_show_screen">Enseñar esta pantalla</button>
 
       <div class="caa-strip">
         <div id="caa-sentence-chips" class="caa-sentence-chips" aria-live="polite">
           <span class="caa-placeholder" data-i18n="caa_placeholder">Toca un dibujo abajo...</span>
         </div>
         <div id="caa-sentence-text" class="sr-only"></div>
+        <div id="caa-place-editor" class="caa-place-editor hidden" role="group" aria-labelledby="caa-place-editor-label">
+          <p id="caa-place-editor-label" class="form-label" data-i18n="caa_change_place">Cambiar lugar de la frase</p>
+          <div id="caa-place-replacements" class="chip-grid"></div>
+          <button type="button" id="caa-place-editor-close" class="btn btn-ghost" data-i18n="close">Cerrar</button>
+        </div>
         <div class="acts caa-acts">
           <button type="button" id="btn-caa-clear" class="btn btn-ghost" title="Limpiar frase" data-i18n="caa_btn_clear" data-i18n-title="caa_clear_title">Limpiar</button>
           <button type="button" id="btn-caa-use-chat" class="btn btn-ghost">
-            <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg> <span data-i18n="caa_btn_chat">Llevar al Chat</span>
+            <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg> <span data-i18n="report_continue_writing">Seguir escribiendo</span>
           </button>
-          <button type="button" id="btn-caa-send-teacher" class="btn btn-soft">
-            <svg class="i" aria-hidden="true"><use href="#i-send"/></svg> <span data-i18n="caa_btn_send">Enviar al Profesor</span>
+          <button type="button" id="btn-caa-review" class="btn btn-soft">
+            <span data-i18n="report_review_button">Revisar el aviso</span>
           </button>
           <button type="button" id="btn-caa-speak" class="caa-speak">
-            <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="caa_btn_speak">Decirlo por mí</span>
+            <svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> <span data-i18n="caa_btn_speak">Leer mi frase en voz alta</span>
           </button>
+          <button type="button" class="btn btn-ghost" data-go="calm" data-i18n="report_pause">Necesito una pausa</button>
         </div>
       </div>
-      <div id="caa-sent-feedback" class="info-banner hidden" role="status"></div>
-      <div class="form-group" style="max-width: 420px;">
-        <label for="caa-place" class="form-label" data-i18n="chat_anon_where">¿Dónde ocurre?</label>
+      <div id="caa-place-group" class="form-group" style="max-width: 420px;">
+        <label for="caa-place" class="form-label" data-i18n="report_place_optional">¿Dónde ha pasado? (Opcional)</label>
         <select id="caa-place" class="form-control">
+          <option value="" data-i18n="report_place_missing">No he indicado dónde</option>
           <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
           <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
           <option value="class" data-i18n="place_class">En clase</option>
           <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
           <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
+          <option value="unknown" data-i18n="report_place_unknown">No lo sé</option>
+          <option value="private" data-i18n="report_place_private">Prefiero no decirlo</option>
         </select>
+        <div id="caa-patio-picker" class="hidden"></div>
       </div>
 
       <div class="caa-tabs" role="tablist" aria-label="Categorías de pictogramas" data-i18n-aria-label="caa_tabs_aria">
@@ -1781,6 +1906,10 @@
       </div>
 
       <div id="diary-analysis-box" class="soft-box hidden" aria-live="polite"></div>
+      <div id="diary-undo" class="info-banner hidden">
+        <span role="status" data-i18n="diary_entry_deleted">Entrada eliminada</span>
+        <button type="button" id="btn-diary-undo" class="btn-mini" data-i18n="diary_undo">Deshacer</button>
+      </div>
       <div id="diary-entries-list" class="diary-entries-list" aria-live="polite"></div>
 
       <div class="nav-actions">
@@ -1842,8 +1971,8 @@
 
           <div class="hm-head">
             <div>
-              <h2 id="hm-heading" data-i18n="tp_hotspot_title">Mapa de Puntos Calientes (Momentos No Estructurados)</h2>
-              <p class="hm-subtitle" data-i18n="hm_subtitle">Vista rápida por zonas, carga y franjas para priorizar la prevención.</p>
+              <h2 id="hm-heading" data-i18n="tp_hotspot_title">Seguimiento de avisos</h2>
+              <p class="hm-subtitle" data-i18n="hm_subtitle">Consulta los avisos por zona, día y franja.</p>
             </div>
             <button type="button" id="btn-hm-refresh" class="btn btn-soft" data-i18n="hm_btn_refresh">Actualizar</button>
           </div>
@@ -1856,9 +1985,9 @@
 
           <div class="hm-controls hm-controls-compact">
             <div class="hm-view-switch" role="group" aria-label="Vistas del mapa de calor" data-i18n-aria-label="hm_views_aria">
-              <button type="button" class="chip-btn" data-hm-view="iso" aria-pressed="true" data-i18n="hm_view_iso">Plano del centro</button>
+              <button type="button" class="chip-btn" data-hm-view="temporal" aria-pressed="true" aria-controls="hm-view-temporal" data-i18n="hm_view_temporal">Días y franjas</button>
+              <button type="button" class="chip-btn" data-hm-view="iso" aria-pressed="false" aria-controls="hm-view-iso" data-i18n="hm_view_iso">Plano del centro</button>
               <button type="button" class="chip-btn" data-hm-view="bars" aria-pressed="false" data-i18n="hm_view_bars">Comparativa</button>
-              <button type="button" class="chip-btn" data-hm-view="temporal" aria-pressed="false" data-i18n="hm_view_temporal">Días y franjas</button>
             </div>
 
             <div class="hm-quick-period" role="group" aria-label="Período rápido" data-i18n-aria-label="hm_filter_period_label">
@@ -1924,16 +2053,16 @@
           </details>
 
           <div id="hm-legend" class="hm-legend hm-legend-compact" role="group" aria-label="Leyenda de intensidad" data-i18n-aria-label="hm_legend_aria">
-            <span class="hm-legend-item is-none"><span class="hm-legend-dot" aria-hidden="true">○</span><span data-i18n="hm_level_none">Sin registros</span></span>
+            <span class="hm-legend-item is-none"><span id="hm-legend-empty-symbol" class="hm-legend-dot" aria-hidden="true">–</span><span data-i18n="hm_level_none">Sin registros</span></span>
             <span class="hm-legend-item is-low"><span class="hm-legend-dot" aria-hidden="true">●</span><span data-i18n="hm_level_low">Baja</span></span>
             <span class="hm-legend-item is-medium"><span class="hm-legend-dot" aria-hidden="true">◆</span><span data-i18n="hm_level_medium">Moderada</span></span>
             <span class="hm-legend-item is-high"><span class="hm-legend-dot" aria-hidden="true">▲</span><span data-i18n="hm_level_high">Alta</span></span>
             <span class="hm-legend-item is-critical"><span class="hm-legend-dot" aria-hidden="true">!</span><span data-i18n="hm_level_critical">Crítica</span></span>
           </div>
 
-          <div class="hm-workspace">
+          <div id="hm-workspace" class="hm-workspace" data-view="temporal">
             <div class="hm-stage">
-              <div id="hm-view-iso" class="hm-iso-panel">
+              <div id="hm-view-iso" class="hm-iso-panel hidden">
                 <div class="hm-map-toolbar" role="group" aria-label="Controles de zoom del mapa" data-i18n-aria-label="hm_zoom_aria">
                   <button type="button" id="btn-hm-zoom-out" class="btn btn-ghost hm-zoom-btn" aria-label="Alejar mapa" data-i18n-aria-label="hm_zoom_out">−</button>
                   <span id="hm-zoom-level" class="hm-zoom-level" aria-live="polite">100%</span>
@@ -1962,15 +2091,30 @@
                 <ul id="hm-bars-list" class="hm-bars-list"></ul>
               </div>
 
-              <div id="hm-view-temporal" class="hm-temporal-panel hidden">
+              <section id="hm-view-temporal" class="hm-temporal-panel" aria-labelledby="hm-temporal-heading">
+                <div class="hm-temporal-header">
+                  <h3 id="hm-temporal-heading" data-i18n="hm_temporal_heading">Semana por franjas</h3>
+                  <span id="hm-temporal-total" class="hm-temporal-total"></span>
+                </div>
+                <div class="hm-calendar-switch" role="group" aria-label="Días de la semana" data-i18n-aria-label="hm_temporal_day">
+                  <button type="button" id="btn-hm-weekdays" class="chip-btn" aria-pressed="true" aria-controls="hm-temporal-grid" data-i18n="hm_temporal_weekdays">Lunes a viernes</button>
+                  <button type="button" id="btn-hm-weekend" class="chip-btn" aria-pressed="false" aria-controls="hm-temporal-grid"></button>
+                </div>
+                <div class="hm-temporal-day-control">
+                  <label for="hm-temporal-day" data-i18n="hm_temporal_day">Día de la semana</label>
+                  <select id="hm-temporal-day" class="form-control" aria-controls="hm-temporal-grid"></select>
+                </div>
                 <div id="hm-temporal-grid" class="hm-temporal-grid"></div>
-                <p id="hm-temporal-summary" class="hm-temporal-summary" role="status" aria-live="polite"></p>
-              </div>
+                <div class="hm-temporal-summary">
+                  <p id="hm-temporal-summary" role="status"></p>
+                  <button type="button" id="btn-hm-view-time-reports" class="btn btn-soft hidden" aria-controls="hm-detail-panel" data-i18n="hm_temporal_view_reports">Ver avisos de esta franja</button>
+                </div>
+              </section>
             </div>
 
             <aside id="hm-detail-panel" class="hm-detail-panel" aria-labelledby="hm-detail-title">
               <div class="hm-detail-head">
-                <h3 id="hm-detail-title" data-i18n="hm_detail_title_all_open">Alertas del centro</h3>
+                <h3 id="hm-detail-title" tabindex="-1" data-i18n="hm_detail_title_all_open">Avisos del centro</h3>
                 <button type="button" id="btn-hm-detail-close" class="btn btn-ghost hm-detail-close hidden" aria-label="Ver todas las zonas" data-i18n-aria-label="hm_detail_close">✕</button>
               </div>
 
@@ -2077,6 +2221,30 @@
   <!-- ================================================================
        MODAL AJUSTES Y HERRAMIENTAS
        ================================================================ -->
+  <dialog id="help-screen" class="help-screen hidden" aria-labelledby="help-screen-phrase">
+    <button type="button" id="help-screen-close" aria-labelledby="help-screen-phrase" aria-describedby="help-screen-instruction">
+      <span id="help-screen-phrase" data-i18n="report_show_phrase">Necesito ayuda. ¿Podemos hablar a solas?</span>
+      <span id="help-screen-instruction" class="sr-only" data-i18n="report_show_close">Toca para cerrar esta pantalla</span>
+    </button>
+  </dialog>
+  <template id="patio-picker-template">
+    <div class="patio-picker">
+      <p class="form-label" data-i18n="patio_map_title">Lugares del patio</p>
+      <div class="patio-map" role="group" aria-label="Lugares del patio" data-i18n-aria-label="patio_map_title">
+        <button type="button" class="patio-zone" data-patio-spot="court" aria-pressed="false">
+          <img class="patio-symbol" src="./assets/arasaac/pista.png" alt="" width="80" height="80" /><span data-i18n="patio_court">En la pista</span>
+        </button>
+        <button type="button" class="patio-zone" data-patio-spot="benches" aria-pressed="false">
+          <img class="patio-symbol" src="./assets/arasaac/bancos.png" alt="" width="80" height="80" /><span data-i18n="patio_benches">Junto a los bancos</span>
+        </button>
+        <button type="button" class="patio-zone" data-patio-spot="gate" aria-pressed="false">
+          <img class="patio-symbol" src="./assets/arasaac/entrada-patio.png" alt="" width="80" height="80" /><span data-i18n="patio_gate">En la entrada del patio</span>
+        </button>
+      </div>
+      <span class="sr-only" data-patio-status role="status"></span>
+    </div>
+  </template>
+
   <dialog id="gear-modal" class="modal-backdrop hidden" aria-labelledby="gear-modal-title">
     <div class="modal-card modal-gear">
       <div class="modal-header">
@@ -2109,7 +2277,18 @@
             <label class="gear-toggle"><input type="checkbox" id="gear-high-contrast" /><span><strong data-i18n="gear_high_contrast">Alto contraste</strong></span></label>
             <label class="gear-toggle"><input type="checkbox" id="gear-easy-read" /><span><strong data-i18n="gear_easy_read">Lectura fácil</strong></span></label>
             <label class="gear-toggle"><input type="checkbox" id="gear-motor-friendly" /><span><strong data-i18n="gear_motor_friendly">Botones grandes</strong></span></label>
-            <label class="gear-toggle"><input type="checkbox" id="gear-reduced-motion" /><span><strong data-i18n="gear_reduced_motion">Sin animaciones (TEA)</strong></span></label>
+            <label class="gear-toggle"><input type="checkbox" id="gear-reduced-motion" /><span><strong data-i18n="gear_reduced_motion">Sin movimiento</strong></span></label>
+          </div>
+          <div class="gear-preview">
+            <h4 class="form-label" data-i18n="gear_preview">Vista previa</h4>
+            <div class="soft-box gear-preview-sample">
+              <img src="./assets/arasaac/ayuda.png" alt="" width="48" height="48" />
+              <p data-i18n="gear_preview_phrase">Puedes pedir ayuda.</p>
+              <div class="gear-preview-actions" aria-hidden="true">
+                <span class="btn btn-primary" data-i18n="gear_preview_next">Siguiente</span>
+                <span class="btn btn-soft" data-i18n="back">Volver</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -2117,8 +2296,8 @@
           <h3 id="gear-sec-audio" class="gear-section-title" data-i18n="gear_sec_audio">Voz, sonido e idioma</h3>
           <div class="gear-grid">
             <label class="gear-toggle"><input type="checkbox" id="gear-voice-guide" /><span><strong data-i18n="gear_voice_guide">Leer pantallas en voz alta</strong></span></label>
-            <label class="gear-toggle"><input type="checkbox" id="gear-deaf-mode" /><span><strong data-i18n="gear_deaf_mode">Modo persona sorda</strong></span></label>
-            <label class="gear-toggle"><input type="checkbox" id="gear-mute-mode" /><span><strong data-i18n="gear_mute_mode">Modo sin habla</strong></span></label>
+            <label class="gear-toggle"><input type="checkbox" id="gear-deaf-mode" /><span><strong data-i18n="gear_deaf_mode">Sin sonido</strong></span></label>
+            <label class="gear-toggle"><input type="checkbox" id="gear-mute-mode" /><span><strong data-i18n="gear_mute_mode">Usar dibujos</strong></span></label>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -2184,6 +2363,7 @@
     <span data-i18n-html="footer_helpline">Acoso escolar: <b>900 018 018</b> · gratis, 24 h</span>
     <button type="button" class="footer-link" data-go="parents" data-i18n="footer_parents">Familias</button>
     <button type="button" class="footer-link" data-go="teacher-panel" data-i18n="footer_teacher">Panel Profe</button>
+    <small><a href="https://arasaac.org/terms-of-use">ARASAAC · Sergio Palao · Gobierno de Aragón · CC BY-NC-SA</a></small>
   </footer>
 
   <div class="toast hidden" role="status" id="toast"></div>

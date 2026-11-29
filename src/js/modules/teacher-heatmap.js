@@ -5,7 +5,7 @@
  */
 
 import { $, all, node, on, put, show, stamp, submit, value } from '../core/dom.js';
-import { getLocale, t, translatePlace, translateRecipient } from '../services/i18n.js';
+import { getLocale, t, translatePlace, translateRecipient, translateReportContact } from '../services/i18n.js';
 import { message } from '../services/speech.js';
 import {
   DAYS_OF_WEEK,
@@ -13,6 +13,8 @@ import {
   TIME_SLOTS,
   addZoneAction,
   computeHeatmapModel,
+  filterHeatmapReports,
+  getTemporalCellKey,
   isCriticalReport,
   normalizePlaceId,
   normalizeStatus,
@@ -73,7 +75,7 @@ const ACTION_TYPE_KEYS = Object.freeze({
 });
 
 const state = {
-  view: 'iso',
+  view: 'temporal',
   layer: 'incidencias',
   period: 'all',
   severity: 'todas',
@@ -84,6 +86,8 @@ const state = {
   selectedZoneId: null,
   highlightedZoneId: null,
   selectedTemporalKey: null,
+  temporalDay: null,
+  temporalWeekend: false,
   zoom: 1,
   tx: 0,
   ty: 0,
@@ -161,8 +165,40 @@ function getDayLabel(dayId) {
   return tSafe(`hm_day_${dayId}`, DAY_FALLBACKS[dayId] || dayId);
 }
 
+function getFullDayLabel(dayId) {
+  const date = new Date(Date.UTC(2024, 0, 1 + DAYS_OF_WEEK.indexOf(dayId)));
+  const locale = getLocale();
+  const name = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(date);
+  return name[0].toLocaleUpperCase(locale) + name.slice(1);
+}
+
 function getSlotLabel(slotId) {
   return tSafe(`hm_slot_${slotId}`, SLOT_FALLBACKS[slotId] || slotId);
+}
+
+function getTemporalSlot(slotId) {
+  const label = getSlotLabel(slotId);
+  const [, name, hours] = label.match(/^(.*?)\s*\(([^()]*)\)$/) || [null, label, ''];
+  const clock = slotId === 'afternoon' ? t('hm_temporal_outside_school_hours') : hours;
+  return state.temporalWeekend ? { name: clock || label, hours: '' } : { name, hours: clock };
+}
+
+function getTemporalSlotLabel(slotId) {
+  const { name, hours } = getTemporalSlot(slotId);
+  return hours ? `${name} (${hours})` : name;
+}
+
+function isShownTemporalDay(day) {
+  return (day === 'sat' || day === 'sun') === state.temporalWeekend;
+}
+
+function getTemporalPeak(cells) {
+  return cells.reduce((peak, cell) => {
+    if (!isShownTemporalDay(cell.day) || !cell.count) return peak;
+    if (!peak || cell.count > peak.count ||
+        (cell.count === peak.count && cell.criticalCount > peak.criticalCount)) return cell;
+    return peak;
+  }, null);
 }
 
 function getActionTypeLabel(actionType) {
@@ -221,6 +257,8 @@ function resetIsoViewport() {
 }
 
 function syncControlStates() {
+  $('hm-workspace').dataset.view = state.view;
+  put('hm-legend-empty-symbol', state.view === 'temporal' ? '–' : LEVEL_SYMBOLS.none);
   all('[data-hm-view]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.hmView === state.view));
   });
@@ -1352,142 +1390,134 @@ function renderBarsView(model) {
   }
 }
 
-function renderTemporalView(model) {
-  const container = $('hm-temporal-grid');
-  if (!container) return;
-  container.replaceChildren();
-
-  const { temporal } = model;
-  const cellLookup = new Map();
-  for (const cell of temporal.cells) {
-    cellLookup.set(`${cell.day}:${cell.slot}`, cell);
-  }
-
-  const table = node('table', '', 'hm-temporal-table');
-  table.append(
-    node('caption', tSafe('hm_temporal_caption', 'Distribución de avisos por día y franja horaria'))
-  );
-
-  const thead = document.createElement('thead');
-  const headRow = document.createElement('tr');
-  const cornerTh = node('th', tSafe('hm_temporal_slot_col', 'Franja'));
-  cornerTh.scope = 'col';
-  headRow.append(cornerTh);
-
-  for (const day of DAYS_OF_WEEK) {
-    const th = node('th', getDayLabel(day));
-    th.scope = 'col';
-    headRow.append(th);
-  }
-  thead.append(headRow);
-  table.append(thead);
-
-  const tbody = document.createElement('tbody');
-  for (const slot of TIME_SLOTS) {
-    const tr = document.createElement('tr');
-    const rowTh = node('th', getSlotLabel(slot.id), 'hm-temp-slot-head');
-    rowTh.scope = 'row';
-    tr.append(rowTh);
-
-    for (const day of DAYS_OF_WEEK) {
-      const key = `${day}:${slot.id}`;
-      const cell = cellLookup.get(key) || {
-        day,
-        slot: slot.id,
-        count: 0,
-        criticalCount: 0,
-        level: 'none',
-        zones: {},
-        isRepeatedPattern: false,
-      };
-      const td = document.createElement('td');
-      const isSelected = state.selectedTemporalKey === key;
-      const btn = node(
-        'button',
-        '',
-        `hm-temp-cell is-${cell.level}${isSelected ? ' is-selected' : ''}${
-          cell.isRepeatedPattern ? ' is-repeated' : ''
-        }`
-      );
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(isSelected));
-      btn.setAttribute(
-        'aria-label',
-        tSafe('hm_temporal_cell_aria', '{day}, {slot}: {count} avisos', {
-          day: getDayLabel(day),
-          slot: getSlotLabel(slot.id),
-          count: cell.count,
-        })
-      );
-
-      const labelText =
-        cell.criticalCount > 0
-          ? `${cell.count}!`
-          : cell.isRepeatedPattern
-            ? `${cell.count}↻`
-            : String(cell.count);
-      btn.textContent = labelText;
-
-      btn.addEventListener('click', () => {
-        state.selectedTemporalKey = key;
-        const zoneEntries = Object.entries(cell.zones || {}).sort((a, b) => b[1] - a[1]);
-        const topZoneId = zoneEntries[0]?.[0] || null;
-        if (topZoneId) {
-          state.selectedZoneId = topZoneId;
-        }
-        updateTemporalSummary(cell);
-        if (state.lastModel) {
-          renderTemporalView(state.lastModel);
-          renderDetailPanel(state.lastModel);
-        }
-      });
-
-      td.append(btn);
-      tr.append(td);
-    }
-    tbody.append(tr);
-  }
-  table.append(tbody);
-  container.append(table);
-
-  if (state.selectedTemporalKey && cellLookup.has(state.selectedTemporalKey)) {
-    updateTemporalSummary(cellLookup.get(state.selectedTemporalKey));
-  } else if (temporal.peakCell) {
-    const peak = temporal.peakCell;
-    put(
-      'hm-temporal-summary',
-      tSafe(
-        'hm_temporal_peak',
-        'Franja con mayor concentración: {day} · {slot} ({count} avisos).',
-        {
-          day: getDayLabel(peak.day),
-          slot: getSlotLabel(peak.slot),
-          count: peak.count,
-        }
-      )
-    );
-  } else {
-    put(
-      'hm-temporal-summary',
-      tSafe('hm_temporal_empty', 'Sin registros en las franjas para los filtros activos.')
-    );
+function syncTemporalDay() {
+  const day = state.temporalDay || getTemporalPeak(state.lastModel.temporal.cells)?.day ||
+    DAYS_OF_WEEK.find(isShownTemporalDay);
+  $('hm-temporal-day').value = day;
+  for (const cell of all('#hm-temporal-grid [data-day]')) {
+    cell.classList.toggle('is-current-day', cell.dataset.day === day);
   }
 }
 
-function updateTemporalSummary(cell) {
-  const zoneEntries = Object.entries(cell.zones || {}).sort((a, b) => b[1] - a[1]);
-  const zonesText = zoneEntries.length
-    ? zoneEntries.map(([zId, count]) => `${getZoneName(zId)} (${count})`).join(', ')
-    : tSafe('hm_kpi_hottest_none', 'Sin registros');
-  put(
-    'hm-temporal-summary',
-    tSafe('hm_temporal_cell_summary', '{day} · {slot}: {count} avisos ({zones}).', {
-      day: getDayLabel(cell.day),
-      slot: getSlotLabel(cell.slot),
-      count: cell.count,
-      zones: zonesText,
-    })
-  );
+function renderTemporalSelection() {
+  for (const button of all('#hm-temporal-grid [data-temporal-key]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.temporalKey === state.selectedTemporalKey));
+  }
+
+  const { cells } = state.lastModel.temporal;
+  const peakCell = getTemporalPeak(cells);
+  const cell = cells.find((item) => `${item.day}:${item.slot}` === state.selectedTemporalKey);
+  let summary = t('hm_temporal_empty');
+  if (cell) {
+    const zones = Object.entries(cell.zones)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, count]) => `${getZoneName(id)} (${count})`)
+      .join(', ');
+    summary = t('hm_temporal_cell_summary', {
+      day: getFullDayLabel(cell.day), slot: getTemporalSlotLabel(cell.slot), count: cell.count, zones,
+    });
+  } else if (peakCell) {
+    summary = t('hm_temporal_peak', {
+      day: getFullDayLabel(peakCell.day), slot: getTemporalSlotLabel(peakCell.slot), count: peakCell.count,
+    });
+  }
+  put('hm-temporal-summary', summary);
+  show('btn-hm-view-time-reports', Boolean(cell));
+}
+
+function renderTemporalView(model) {
+  const container = $('hm-temporal-grid');
+  if (!container) return;
+
+  const { temporal } = model;
+  const shownDays = DAYS_OF_WEEK.filter(isShownTemporalDay);
+  const focusKey = document.activeElement?.dataset.temporalKey;
+  const cells = new Map(temporal.cells.map((cell) => [`${cell.day}:${cell.slot}`, cell]));
+  const totals = new Map(DAYS_OF_WEEK.map((day) => [day, 0]));
+  const dayNames = new Map(DAYS_OF_WEEK.map((day) => [day, getFullDayLabel(day)]));
+  for (const cell of temporal.cells) totals.set(cell.day, totals.get(cell.day) + cell.count);
+  const weekendTotal = totals.get('sat') + totals.get('sun');
+  put('btn-hm-weekend', t(weekendTotal ? 'hm_temporal_weekend_count' : 'hm_temporal_weekend', { count: weekendTotal }));
+  $('btn-hm-weekdays').setAttribute('aria-pressed', String(!state.temporalWeekend));
+  $('btn-hm-weekend').setAttribute('aria-pressed', String(state.temporalWeekend));
+  put('hm-temporal-total', t('hm_temporal_total', {
+    count: shownDays.reduce((sum, day) => sum + totals.get(day), 0),
+  }));
+
+  if (!cells.get(state.selectedTemporalKey)?.count) state.selectedTemporalKey = null;
+  const daySelect = $('hm-temporal-day');
+  daySelect.replaceChildren(...shownDays.map((day) => {
+    const option = node('option', dayNames.get(day));
+    option.value = day;
+    return option;
+  }));
+
+  const table = node('table', '', 'hm-temporal-table');
+  table.append(node('caption', t('hm_temporal_caption'), 'sr-only'));
+  const header = table.createTHead().insertRow();
+  const corner = node('th', t('hm_temporal_slot_col'), 'hm-temp-slot-head');
+  corner.scope = 'col';
+  header.append(corner);
+
+  for (const day of shownDays) {
+    const th = node('th', '', 'hm-temp-day-head');
+    th.scope = 'col';
+    th.dataset.day = day;
+    const name = node('abbr', getDayLabel(day));
+    name.title = dayNames.get(day);
+    name.setAttribute('aria-label', name.title);
+    th.append(name);
+    if (totals.get(day)) th.append(node('span', String(totals.get(day)), 'hm-temp-day-total'));
+    header.append(th);
+  }
+
+  const body = table.createTBody();
+  for (const slot of TIME_SLOTS) {
+    const row = body.insertRow();
+    const rowHead = node('th', '', 'hm-temp-slot-head');
+    rowHead.scope = 'row';
+    const { name, hours } = getTemporalSlot(slot.id);
+    rowHead.append(node('span', name));
+    if (hours) rowHead.append(node('small', hours, 'hm-temp-hours'));
+    row.append(rowHead);
+
+    for (const day of shownDays) {
+      const key = `${day}:${slot.id}`;
+      const cell = cells.get(key);
+      const td = row.insertCell();
+      td.dataset.day = day;
+      if (!cell.count) {
+        const dash = node('span', '–', 'hm-temp-empty');
+        dash.setAttribute('aria-hidden', 'true');
+        td.append(dash, node('span', '0', 'sr-only'));
+        continue;
+      }
+
+      const button = node('button', String(cell.count), `hm-temp-cell is-${cell.level}`);
+      button.type = 'button';
+      button.dataset.temporalKey = key;
+      const description = t('hm_temporal_cell_aria', {
+        day: dayNames.get(day), slot: getTemporalSlotLabel(slot.id), count: cell.count,
+      });
+      button.setAttribute('aria-label', `${description} · ${getLevelLabel(cell.level)}`);
+      const signal = node('span', LEVEL_SYMBOLS[cell.level], 'hm-temp-signal');
+      signal.setAttribute('aria-hidden', 'true');
+      button.append(signal);
+      button.addEventListener('click', () => {
+        state.selectedTemporalKey = state.selectedTemporalKey === key ? null : key;
+        state.temporalDay = day;
+        syncTemporalDay();
+        renderTemporalSelection();
+        renderDetailPanel(state.lastModel);
+      });
+      td.append(button);
+    }
+  }
+
+  container.replaceChildren(table);
+  syncTemporalDay();
+  renderTemporalSelection();
+  if (focusKey) container.querySelector(`[data-temporal-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 
 function renderCriticalBanner(model) {
@@ -1506,27 +1536,14 @@ function renderCriticalBanner(model) {
   );
 }
 
-function getZoneAlarmsList(selectedZoneId) {
-  const periodCutoffMs = {
-    '24h': 24 * 60 * 60 * 1000,
-    '7d': 7 * 24 * 60 * 60 * 1000,
-    '30d': 30 * 24 * 60 * 60 * 1000,
-    all: null,
-  }[state.period] ?? null;
-  const nowMs = Date.now();
+function getZoneAlarmsList(selectedZoneId, temporalKey) {
+  const filters = state.lastModel.meta;
   const q = ($('teacher-search-input')?.value || '').trim().toLowerCase();
 
-  const matching = state.lastReports.filter((item) => {
-    if (!item) return false;
+  const reports = filterHeatmapReports(state.lastReports, { ...filters, nowMs: Date.parse(filters.generatedAt) });
+  const matching = reports.filter((item) => {
     if (selectedZoneId && normalizePlaceId(item.place) !== selectedZoneId) return false;
-    const itemStatus = normalizeStatus(item.status);
-    if (state.status !== 'todos' && itemStatus !== normalizeStatus(state.status)) return false;
-    if (periodCutoffMs !== null) {
-      const ts = Date.parse(item.createdAt || item.date || '');
-      if (!Number.isFinite(ts) || nowMs - ts > periodCutoffMs) return false;
-    }
-    if (state.severity === 'critica' && !isCriticalReport(item)) return false;
-    if (state.severity === 'normal' && isCriticalReport(item)) return false;
+    if (temporalKey && getTemporalCellKey(item) !== temporalKey) return false;
     if (q) {
       const haystack = [
         item.id,
@@ -1555,25 +1572,24 @@ function getZoneAlarmsList(selectedZoneId) {
   });
 }
 
-function renderZoneAlarms(selectedZoneId) {
+function renderZoneAlarms(selectedZoneId, temporalKey) {
   const list = $('hm-zone-alarms-list');
-  if (!list) return;
+  if (!list) return 0;
   list.replaceChildren();
 
-  const alarms = getZoneAlarmsList(selectedZoneId);
+  const alarms = getZoneAlarmsList(selectedZoneId, temporalKey);
   const locale = getLocale();
 
   if (!alarms.length) {
     list.append(
       node(
         'li',
-        selectedZoneId
-          ? tSafe('hm_zone_alarms_empty', 'No hay alarmas en esta zona con los filtros actuales.')
-          : tSafe('hm_all_alarms_clear', 'No hay alarmas abiertas en el centro ahora mismo.'),
+        temporalKey ? t('hm_temporal_empty')
+          : selectedZoneId ? t('hm_zone_alarms_empty') : t('hm_all_alarms_clear'),
         'hm-alarm-empty'
       )
     );
-    return;
+    return 0;
   }
 
   for (const item of alarms) {
@@ -1587,11 +1603,9 @@ function renderZoneAlarms(selectedZoneId) {
     );
 
     const head = node('div', '', 'hm-alarm-head');
+    head.append(node('strong', item.id || 'SAFE', 'hm-alarm-code'));
+    if (isCrit) head.append(node('span', t('hm_level_critical'), 'hm-level-pill is-critical'));
     head.append(
-      node('strong', item.id || 'SAFE', 'hm-alarm-code'),
-      isCrit
-        ? node('span', tSafe('hm_level_critical', 'Crítica'), 'hm-level-pill is-critical')
-        : null,
       node(
         'span',
         st === 'pendiente'
@@ -1618,7 +1632,10 @@ function renderZoneAlarms(selectedZoneId) {
     );
     const bodyText = item.textKey ? t(item.textKey) : item.text;
     const body = node('p', bodyText, 'hm-alarm-text');
-    li.append(meta, body);
+    li.append(meta);
+    const contact = translateReportContact(item.contactPreference);
+    if (contact) li.append(node('strong', contact, 'info-banner'));
+    li.append(body);
 
     if (item.structuredHelp) {
       li.append(
@@ -1690,18 +1707,28 @@ function renderZoneAlarms(selectedZoneId) {
 
     list.append(li);
   }
+  return alarms.length;
 }
 
 function renderDetailPanel(model) {
-  const zone = state.selectedZoneId
+  const temporalView = state.view === 'temporal';
+  const temporalKey = temporalView ? state.selectedTemporalKey : null;
+  const zone = state.selectedZoneId && !temporalKey
     ? model.zones.find((z) => z.id === state.selectedZoneId) || null
     : null;
 
-  show('hm-detail-empty', !zone);
+  show('hm-detail-empty', !zone && !temporalView);
   show('hm-detail-content', Boolean(zone));
-  show('btn-hm-detail-close', Boolean(zone));
+  show('btn-hm-detail-close', Boolean(zone || temporalKey));
+  $('btn-hm-detail-close').setAttribute('aria-label', t(temporalKey ? 'hm_temporal_clear' : 'hm_detail_close'));
+  const visibleCount = renderZoneAlarms(zone?.id, temporalKey);
 
-  renderZoneAlarms(zone ? zone.id : null);
+  if (temporalKey) {
+    const [day, slot] = temporalKey.split(':');
+    put('hm-detail-title', `${getFullDayLabel(day)} · ${getTemporalSlotLabel(slot)}`);
+    $('hm-detail-badges').replaceChildren();
+    return;
+  }
 
   if (!zone) {
     put('hm-detail-title', tSafe('hm_detail_title_all_open', 'Alertas abiertas del centro'));
@@ -1711,8 +1738,8 @@ function renderDetailPanel(model) {
       badges.append(
         node(
           'span',
-          tSafe('hm_kpi_hottest_sub', '{count} avisos', { count: model.kpis.openCount }),
-          `hm-level-pill is-${model.kpis.openCount > 0 ? 'medium' : 'none'}`
+          t('hm_kpi_hottest_sub', { count: visibleCount }),
+          `hm-level-pill is-${visibleCount > 0 ? 'medium' : 'none'}`
         )
       );
     }
@@ -1803,11 +1830,9 @@ function renderDetailPanel(model) {
     } else {
       for (const act of zone.recentActions) {
         const li = node('li', '', 'hm-action-item');
-        li.append(
-          node('strong', getActionTypeLabel(act.actionType)),
-          act.note ? node('p', act.note, 'hm-action-note') : null,
-          act.createdAt ? node('small', stamp(act.createdAt, locale), 'hm-action-time') : null
-        );
+        li.append(node('strong', getActionTypeLabel(act.actionType)));
+        if (act.note) li.append(node('p', act.note, 'hm-action-note'));
+        if (act.createdAt) li.append(node('small', stamp(act.createdAt, locale), 'hm-action-time'));
         actionsList.append(li);
       }
     }
@@ -1825,10 +1850,12 @@ function renderTextSummary(model) {
 
 function selectZone(zoneId) {
   state.selectedZoneId = normalizePlaceId(zoneId);
+  state.selectedTemporalKey = null;
   put('hm-action-feedback', '');
   if (state.lastModel) {
     renderIsoMap(state.lastModel);
     renderBarsView(state.lastModel);
+    renderTemporalSelection();
     renderDetailPanel(state.lastModel);
   }
 }
@@ -1976,6 +2003,33 @@ export function initTeacherHeatmap({ onFilterZone, onRefresh, onStatusChange, on
     });
   });
 
+  $('hm-temporal-day').addEventListener('change', (event) => {
+    state.temporalDay = event.target.value;
+    if (state.selectedTemporalKey?.split(':')[0] !== state.temporalDay) state.selectedTemporalKey = null;
+    syncTemporalDay();
+    renderTemporalSelection();
+    renderDetailPanel(state.lastModel);
+  });
+
+  [['btn-hm-weekdays', false], ['btn-hm-weekend', true]].forEach(([id, weekend]) => {
+    on(id, () => {
+      if (state.temporalWeekend === weekend) return;
+      state.temporalWeekend = weekend;
+      state.temporalDay = null;
+      state.selectedTemporalKey = null;
+      renderTemporalView(state.lastModel);
+      renderDetailPanel(state.lastModel);
+    });
+  });
+
+  on('btn-hm-view-time-reports', () => {
+    $('hm-detail-title').focus({ preventScroll: true });
+    $('hm-detail-panel').scrollIntoView({
+      block: 'start',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  });
+
   all('[data-hm-layer]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = btn.dataset.hmLayer;
@@ -2023,6 +2077,14 @@ export function initTeacherHeatmap({ onFilterZone, onRefresh, onStatusChange, on
   });
 
   on('btn-hm-detail-close', () => {
+    if (state.view === 'temporal' && state.selectedTemporalKey) {
+      const key = state.selectedTemporalKey;
+      state.selectedTemporalKey = null;
+      renderTemporalSelection();
+      renderDetailPanel(state.lastModel);
+      document.querySelector(`[data-temporal-key="${key}"]`)?.focus();
+      return;
+    }
     state.selectedZoneId = null;
     put('hm-action-feedback', '');
     if (state.lastModel) {

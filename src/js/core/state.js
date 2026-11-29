@@ -12,9 +12,9 @@ export const state = {
   role: 'alumno',
   mode: 'adaptado',
   branch: 'victima',
-  feeling: 'sad',
-  cause: 'social',
-  place: 'patio',
+  feeling: '',
+  cause: '',
+  place: '',
 };
 
 export const uiState = {
@@ -122,6 +122,25 @@ function getStaffToken(staffToken) {
 }
 
 const pendingSyncQueue = Array.isArray(read('pendingSync')) ? read('pendingSync') : [];
+const activeDeliveries = new Map();
+const deliveryListeners = new Set();
+
+export function getReportDelivery(code) {
+  if (activeDeliveries.has(code)) return 'sending';
+  if (pendingSyncQueue.some((item) => item.id === code)) return 'pending';
+  if (inbox.some((item) => item.id === code && item.delivered === true)) return 'received';
+  return null;
+}
+
+export function onReportDeliveryChange(listener) {
+  deliveryListeners.add(listener);
+  return () => deliveryListeners.delete(listener);
+}
+
+function notifyDeliveryChange(code) {
+  const status = getReportDelivery(code);
+  deliveryListeners.forEach((listener) => listener(code, status));
+}
 
 function enqueuePendingSync(item) {
   if (!item?.id) return;
@@ -152,47 +171,66 @@ async function postReportToServer(item) {
     place: item.place,
     recipient: item.recipient,
     priority: item.priority,
+    ...(item.contactPreference && { contactPreference: item.contactPreference }),
   } : item;
   try {
     const response = await fetch('/api/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
+      signal: globalThis.AbortSignal?.timeout?.(12000),
       ...(anonymous && { credentials: 'omit', referrerPolicy: 'no-referrer' }),
     });
-    const acknowledged = anonymous
-      ? response.ok && (await response.json())?.id === item.id
-      : response.ok || response.status === 409;
-    if (acknowledged) {
-      removeFromPendingSync(item.id);
-      return true;
-    }
-    enqueuePendingSync(item);
-    return false;
+    if (!response.ok) return false;
+    const receipt = await response.json();
+    return receipt?.ok === true && receipt.id === item.id;
   } catch {
-    enqueuePendingSync(item);
     return false;
   }
+}
+
+function sendQueuedReport(item) {
+  const active = activeDeliveries.get(item.id);
+  if (active) return active;
+
+  const delivery = Promise.resolve().then(async () => {
+    const delivered = await postReportToServer(item);
+    if (delivered) {
+      const local = inbox.find((entry) => entry.id === item.id);
+      if (local) {
+        local.delivered = true;
+        save('panel', inbox);
+      }
+      removeFromPendingSync(item.id);
+    }
+    activeDeliveries.delete(item.id);
+    notifyDeliveryChange(item.id);
+    return delivered;
+  });
+  activeDeliveries.set(item.id, delivery);
+  notifyDeliveryChange(item.id);
+  return delivery;
 }
 
 export async function syncPendingReports() {
   const snapshot = pendingSyncQueue.slice();
   for (const item of snapshot) {
-    await postReportToServer(item);
+    if (pendingSyncQueue.some((entry) => entry.id === item.id)) {
+      await sendQueuedReport(item);
+    }
   }
   return pendingSyncQueue.length;
 }
 
-async function syncReportToServer(item) {
-  if (pendingSyncQueue.length > 0) {
-    await syncPendingReports();
-  }
-  return postReportToServer(item);
+export function retryReportDelivery(code) {
+  const queued = pendingSyncQueue.find((item) => item.id === code);
+  return queued ? sendQueuedReport(queued) : Promise.resolve(getReportDelivery(code) === 'received');
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  window.addEventListener('online', () => {
-    syncPendingReports();
+  window.addEventListener('online', syncPendingReports);
+  window.addEventListener('pageshow', () => {
+    if (globalThis.navigator?.onLine !== false) syncPendingReports();
   });
 }
 
@@ -326,9 +364,7 @@ function createNotice(
     status: 'pendiente',
     priority: extra.priority || 'normal',
     createdAt: nowIso,
-    statusHistory: [
-      { status: 'pendiente', date: nowIso, note: 'Aviso recibido' },
-    ],
+    statusHistory: [],
     date: nowIso,
     ...extra,
   };
@@ -339,17 +375,26 @@ function createNotice(
   return item;
 }
 
-export function addNotice(text, place, recipient, context, extra) {
+export function startNotice(text, place, recipient, context, extra) {
   const item = createNotice(text, place, recipient, context, extra);
-  syncReportToServer(item);
-  return item.id;
+  enqueuePendingSync({ ...item });
+  return { code: item.id, delivery: retryReportDelivery(item.id) };
 }
 
-export async function addAnonymousNotice(text, place, recipient, priority) {
-  const item = createNotice(text, place, recipient, '', {
+export function addNotice(text, place, recipient, context, extra) {
+  return startNotice(text, place, recipient, context, extra).code;
+}
+
+export function startAnonymousNotice(text, place, recipient, priority, contactPreference) {
+  return startNotice(text, place, recipient, '', {
     anonymous: true,
     contextKey: 'chat_anon_context',
     priority,
+    ...(contactPreference && { contactPreference }),
   });
-  return { code: item.id, delivered: await syncReportToServer(item) };
+}
+
+export async function addAnonymousNotice(text, place, recipient, priority) {
+  const { code, delivery } = startAnonymousNotice(text, place, recipient, priority);
+  return { code, delivered: await delivery };
 }

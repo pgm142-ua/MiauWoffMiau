@@ -12,6 +12,7 @@ import fr from './locales/fr.js';
 import de from './locales/de.js';
 import pt from './locales/pt.js';
 import ar from './locales/ar.js';
+import reportDelivery from './locales/report-delivery.js';
 
 export const SUPPORTED_LANGS = ['es', 'ca', 'en', 'fr', 'de', 'pt', 'ar'];
 
@@ -98,19 +99,24 @@ export function getLang() {
   return currentLang;
 }
 
+export function translateReportContact(preference) {
+  if (!['private', 'written', 'unsure'].includes(preference)) return '';
+  return t('tp_contact_preference', { preference: t(`report_contact_${preference}`) });
+}
+
 export function getLocale(lang = currentLang) {
   return LOCALES[lang] || 'es-ES';
 }
 
 export function t(key, params = {}) {
   const dict = DICTIONARIES[currentLang] || DICTIONARIES.es;
-  const raw = dict[key] ?? DICTIONARIES.es[key] ?? key;
+  const raw = dict[key] ?? reportDelivery[currentLang]?.[key] ?? DICTIONARIES.es[key] ?? reportDelivery.es[key] ?? key;
   return interpolate(raw, params);
 }
 
 export function translatePlace(val) {
   const key = PLACE_ALIASES[val];
-  return key ? t(key) : val || t('place_patio');
+  return key ? t(key) : val || t('report_place_unspecified');
 }
 
 export function translateFeeling(val) {

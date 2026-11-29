@@ -2,11 +2,9 @@
  * Módulo del Cuestionario Completo paso a paso y detección de peligro inmediato.
  */
 
-import { $, put, show, submit, value } from '../core/dom.js';
-import { addNotice, uiState } from '../core/state.js';
-import { go } from '../core/router.js';
+import { $, show, submit, value } from '../core/dom.js';
 import { t, translateCause, translatePlace } from '../services/i18n.js';
-import { message } from '../services/speech.js';
+import { reviewReport } from './report-review.js';
 
 function checkedLabel(name, fallback = '') {
   return (
@@ -30,7 +28,7 @@ export function initQuestionnaire() {
     const branchLabel = t(value('q-branch') === 'testigo' ? 'q_branch_witness' : 'q_branch_victim');
     const causeLabel = $('q-cause')?.selectedOptions?.[0]?.textContent?.trim() || translateCause(value('q-cause'));
 
-    uiState.lastReport = [
+    const text = [
       t('q_rpt_branch', { value: branchLabel }),
       t('q_rpt_cause', { value: causeLabel }),
       t('q_rpt_mockery', { value: checkedLabel('qq_tea_burla', formData.get('qq_tea_burla')) }),
@@ -46,19 +44,17 @@ export function initQuestionnaire() {
     const isAnon = formData.get('qq_delivery') === 'anonimo';
     const school = value('q-school');
     const isUrgent = formData.get('qq_safety') === 'danger';
-    const code = addNotice(
-      uiState.lastReport,
+    const contextKey = isAnon ? 'q_anon_sender' : school ? '' : 'q_default_sender';
+    reviewReport({
+      text,
       place,
-      'guidance_tutor',
-      isAnon ? '' : school || '',
-      {
-        ...(isAnon ? { contextKey: 'q_anon_sender' } : school ? {} : { contextKey: 'q_default_sender' }),
+      recipient: 'guidance_tutor',
+      context: isAnon ? '' : school,
+      contextLabel: contextKey ? t(contextKey) : '',
+      extra: {
+        ...(contextKey && { contextKey }),
         priority: isUrgent ? 'critica' : 'normal',
-      }
-    );
-
-    message(t('q_sent_toast'));
-    put('q-safe-confirm', t(isUrgent ? 'q_safe_confirm_critical' : 'q_safe_confirm', { code }));
-    show('q-safe-confirm', true);
+      },
+    });
   });
 }

@@ -3,15 +3,21 @@
  */
 
 import { $, all, on, put, show } from '../core/dom.js';
-import { addNotice, words } from '../core/state.js';
-import { go } from '../core/router.js';
+import { pages, uiState, words } from '../core/state.js';
+import { closeModal, go, openModal, registerPageHook } from '../core/router.js';
 import { onLanguageChange, t } from '../services/i18n.js';
-import { message, say } from '../services/speech.js';
+import { message, say, stopSpeaking } from '../services/speech.js';
+import { mountPatioPicker } from './patio-picker.js';
+import { reportPlaceLabel, reviewReport } from './report-review.js';
 
 const TONE_CLASSES = ['tone-y', 'tone-g', 'tone-b', 'tone-o', 'tone-p'];
 const SHORT_TONES = new Set(['y', 'g', 'b', 'o', 'p']);
 const wordMeta = [];
-let lastSentCode = '';
+const REPORT_PLACES = { patio: 'patio', pasillo: 'hallways', clase: 'class' };
+let composition;
+let nextComposition;
+let editIndex = null;
+let patioPicker;
 
 function normalizeTone(rawTone, el) {
   if (rawTone) {
@@ -31,7 +37,63 @@ function getWordMeta(idOrWord) {
   const word = id ? t('caa_say_' + id) : btn.dataset.caa || idOrWord;
   const img = btn.dataset.caaImg || btn.querySelector('img')?.getAttribute('src') || '';
   const tone = normalizeTone(btn.dataset.caaTone, btn);
-  return { id, word, img, tone };
+  const isPlace = btn.dataset.caaCat?.split(/\s+/).includes('donde');
+  return { id, word, img, tone, isPlace };
+}
+
+function sentencePlace() {
+  const lastPlace = wordMeta.findLast((item) => item.isPlace);
+  return REPORT_PLACES[lastPlace?.id] || '';
+}
+
+function reportPlaceChoice() {
+  return $('caa-place').value || sentencePlace();
+}
+
+function syncPatioPicker() {
+  const place = sentencePlace();
+  $('caa-place').options[0].textContent = place
+    ? t('caa_place_from_phrase', { place: reportPlaceLabel(place) })
+    : t('report_place_missing');
+  const needsMap = !composition && reportPlaceChoice() === 'patio';
+  show('caa-patio-picker', needsMap);
+  if (!needsMap && !composition) patioPicker.clear();
+}
+
+function wordImage(src) {
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  return img;
+}
+
+function renderPlaceEditor() {
+  const options = $('caa-place-replacements');
+  show('caa-place-editor', editIndex !== null);
+  options.replaceChildren();
+  if (editIndex === null) return;
+
+  const sentence = composition?.words || words;
+  const metadata = composition?.metadata || wordMeta;
+  for (const tile of all('#caa-panel [data-caa-cat~="donde"]')) {
+    const replacement = getWordMeta(tile.dataset.caaId);
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'chip-btn caa-place-option';
+    option.id = 'caa-replace-' + replacement.id;
+    option.setAttribute('aria-pressed', String(metadata[editIndex]?.id === replacement.id));
+    if (replacement.img) option.append(wordImage(replacement.img));
+    option.append(tile.querySelector('[data-i18n]').textContent);
+    option.addEventListener('click', () => {
+      const index = editIndex;
+      sentence[index] = replacement.word;
+      metadata[index] = replacement;
+      editIndex = null;
+      drawWords();
+      $('caa-place-piece-' + index)?.focus();
+    });
+    options.append(option);
+  }
 }
 
 function selectCaaTab(activeCategory) {
@@ -58,45 +120,60 @@ function selectCaaTab(activeCategory) {
 }
 
 export function drawWords() {
+  const sentence = composition?.words || words;
+  const metadata = composition?.metadata || wordMeta;
   const container = $('caa-sentence-chips');
   if (container) {
     container.replaceChildren();
 
-    if (!words.length) {
+    if (!sentence.length) {
       const placeholder = document.createElement('span');
       placeholder.className = 'caa-placeholder';
       placeholder.textContent = t('caa_placeholder');
       container.appendChild(placeholder);
     } else {
-      words.forEach((word, index) => {
-        const meta = wordMeta[index] || getWordMeta(word);
+      sentence.forEach((word, index) => {
+        const meta = metadata[index] || getWordMeta(word);
         const resolvedWord = meta.id ? t('caa_say_' + meta.id) : word;
-        words[index] = resolvedWord;
+        sentence[index] = resolvedWord;
         meta.word = resolvedWord;
 
         const chip = document.createElement('span');
         chip.className = meta.tone ? `caa-word ${meta.tone}` : 'caa-word';
 
-        if (meta.img) {
-          const img = document.createElement('img');
-          img.src = meta.img;
-          img.alt = '';
-          chip.appendChild(img);
+        const content = document.createElement(meta.isPlace ? 'button' : 'span');
+        content.className = 'caa-word-content';
+        if (meta.img) content.append(wordImage(meta.img));
+        content.append(resolvedWord);
+        if (meta.isPlace) {
+          chip.classList.add('caa-word-editable');
+          content.type = 'button';
+          content.id = 'caa-place-piece-' + index;
+          content.setAttribute('aria-controls', 'caa-place-editor');
+          content.setAttribute('aria-expanded', String(editIndex === index));
+          content.setAttribute('aria-label', t('caa_edit_piece', { word: resolvedWord }));
+          content.addEventListener('click', () => {
+            editIndex = editIndex === index ? null : index;
+            drawWords();
+            if (editIndex === null) $(content.id).focus();
+            else $('caa-place-replacements').querySelector('button[aria-pressed="true"]')?.focus();
+          });
         }
-
-        chip.appendChild(document.createTextNode(resolvedWord));
+        chip.append(content);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
+        delBtn.id = 'caa-delete-piece-' + index;
         delBtn.className = 'caa-word-del';
         delBtn.setAttribute('aria-label', t('caa_del_aria', { word: resolvedWord }));
         delBtn.title = t('delete');
         delBtn.textContent = '×';
         delBtn.addEventListener('click', () => {
-          words.splice(index, 1);
-          wordMeta.splice(index, 1);
-          lastSentCode = '';
+          sentence.splice(index, 1);
+          metadata.splice(index, 1);
+          editIndex = null;
           drawWords();
+          ($('caa-delete-piece-' + Math.min(index, sentence.length - 1)) || $('btn-caa-clear')).focus();
         });
         chip.appendChild(delBtn);
 
@@ -105,21 +182,28 @@ export function drawWords() {
     }
   }
 
-  put('caa-sentence-text', words.join(' '));
-  show('caa-sent-feedback', false);
+  put('caa-sentence-text', sentence.join(' '));
+  renderPlaceEditor();
+  syncPatioPicker();
 }
 
 export function addCaaWord(idOrWord) {
   if (!idOrWord) return;
   const meta = getWordMeta(idOrWord);
-  words.push(meta.word);
-  wordMeta.push(meta);
-  lastSentCode = '';
+  (composition?.words || words).push(meta.word);
+  (composition?.metadata || wordMeta).push(meta);
   drawWords();
-  say(meta.word);
 }
 
 export function initCaa() {
+  patioPicker = mountPatioPicker('caa-patio-picker');
+  $('caa-place').addEventListener('change', syncPatioPicker);
+  on('caa-place-editor-close', () => {
+    const index = editIndex;
+    editIndex = null;
+    drawWords();
+    $('caa-place-piece-' + index)?.focus();
+  });
   const tabs = all('[data-caa-tab]');
   tabs.forEach((tab, idx) => {
     tab.addEventListener('click', () => {
@@ -145,54 +229,94 @@ export function initCaa() {
   );
   selectCaaTab(activeTab?.dataset.caaTab || 'todos');
 
+  registerPageHook('caa', ({ previousPage, resuming }) => {
+    if (resuming) return;
+    if (previousPage !== 'caa') {
+      composition = nextComposition;
+      editIndex = null;
+    }
+    nextComposition = null;
+    show('btn-caa-review', !composition);
+    show('caa-place-group', !composition);
+    drawWords();
+  });
+
+  all('[data-caa-input]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const field = $(button.dataset.caaInput);
+      if (field.disabled) return;
+      nextComposition = {
+        field,
+        page: uiState.page,
+        words: field.value ? [field.value] : [],
+        metadata: field.value ? [{ word: field.value }] : [],
+      };
+      go('caa');
+    });
+  });
+
   on('btn-caa-clear', () => {
-    words.length = 0;
-    wordMeta.length = 0;
-    lastSentCode = '';
+    (composition?.words || words).length = 0;
+    (composition?.metadata || wordMeta).length = 0;
+    editIndex = null;
     drawWords();
   });
 
   on('btn-caa-speak', () => {
-    if (words.length) {
-      say(words.join(' '));
+    const sentence = composition?.words || words;
+    if (sentence.length) {
+      say(sentence.join(' '));
     } else {
       message(t('caa_empty_toast'));
     }
   });
 
   on('btn-caa-use-chat', () => {
-    if (!words.length) return message(t('caa_empty_toast'));
-    const chatInput = $('chat-input');
-    if (chatInput) chatInput.value = words.join(' ');
-    go('no-adapted');
-  });
-
-  on('btn-caa-send-teacher', () => {
-    if (!words.length) return message(t('caa_empty_toast'));
-    const place = $('caa-place')?.value || 'patio';
-    const code = addNotice(
-      t('caa_notice_prefix', { sentence: words.join(' ') }),
-      place,
-      'teacher',
-      '',
-      { contextKey: 'caa_context' }
-    );
-    lastSentCode = code;
-    put('caa-sent-feedback', t('caa_sent_feedback', { code }));
-    show('caa-sent-feedback', true);
-    say(t('caa_sent_spoken'));
-  });
-
-  onLanguageChange(() => {
-    const feedbackVisible = Boolean(
-      lastSentCode && $('caa-sent-feedback') && !$('caa-sent-feedback').classList.contains('hidden')
-    );
-    drawWords();
-    if (feedbackVisible) {
-      put('caa-sent-feedback', t('caa_sent_feedback', { code: lastSentCode }));
-      show('caa-sent-feedback', true);
+    const field = composition?.field || $('chat-input');
+    const text = composition
+      ? composition.words.join(' ')
+      : [field.value, ...words].filter(Boolean).join(' ');
+    if (!composition && !words.length) return message(t('caa_empty_toast'));
+    if (field.disabled) return;
+    if (field.maxLength >= 0 && text.length > field.maxLength) {
+      return message(t('report_text_too_long', { max: field.maxLength }));
     }
+    field.value = text;
+    const page = composition?.page || 'no-adapted';
+    if (composition && pages.at(-1) === page) pages.pop();
+    const push = !composition;
+    composition = null;
+    go(page, push);
+    field.focus();
   });
+
+  on('btn-show-help-screen', () => {
+    stopSpeaking();
+    openModal('help-screen');
+  });
+  on('help-screen-close', closeModal);
+  $('help-screen').addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeModal();
+  });
+
+  on('btn-caa-review', () => {
+    if (composition) return;
+    if (!words.length) return message(t('caa_empty_toast'));
+    const placeChoice = reportPlaceChoice();
+    reviewReport({
+      text: t('caa_notice_prefix', { sentence: words.join(' ') }) + ' ' +
+        t('report_place_sentence', { place: reportPlaceLabel(placeChoice, patioPicker.spot) }),
+      place: ['unknown', 'private'].includes(placeChoice) ? '' : placeChoice,
+      placeChoice,
+      patioSpot: patioPicker.spot,
+      recipient: 'teacher',
+      contextLabel: t('caa_context'),
+      extra: { contextKey: 'caa_context' },
+    });
+  });
+
+  onLanguageChange(drawWords);
 
   drawWords();
 }

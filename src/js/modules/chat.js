@@ -2,8 +2,15 @@
  * Módulo de Modo No Adaptado: Chatbot «Nube» con voz, envío anónimo en vivo y proxy IA seguro.
  */
 
-import { $, all, on, put, show, submit, value } from '../core/dom.js';
-import { addAnonymousNotice, state, uiState } from '../core/state.js';
+import { $, all, on, put, show, submit, value, visible } from '../core/dom.js';
+import {
+  getReportDelivery,
+  onReportDeliveryChange,
+  retryReportDelivery,
+  startAnonymousNotice,
+  state,
+  uiState,
+} from '../core/state.js';
 import { closeModal, registerPageHook } from '../core/router.js';
 import {
   askGemini,
@@ -16,7 +23,7 @@ import {
   testGeminiConnection,
 } from '../services/gemini.js';
 import { onLanguageChange, t, translatePlace, translateRecipient } from '../services/i18n.js';
-import { message, say } from '../services/speech.js';
+import { message, say, sayWithGuide, stopSpeaking } from '../services/speech.js';
 import {
   detectRecipientFromMessage,
   detectWhatPictogram,
@@ -58,14 +65,14 @@ const reportState = {
   to: 'guidance',
   toManual: false,
   sent: false,
+  reviewing: false,
+  hasNewMessages: false,
   openEditor: '',
   readyToastShown: false,
 };
 
-let autoTts = true;
+let autoTts = false;
 let lastAnonCode = '';
-let lastAnonDelivered = false;
-let submittingAnonymous = false;
 let lastDetectedPlace = '';
 let isSending = false;
 let mobileToastTimer = null;
@@ -161,6 +168,8 @@ function syncReportSheetAccessibility() {
 
 function focusReportSheetContent() {
   const target =
+    (reportState.sent && $('chat-receipt-title')) ||
+    (reportState.reviewing && $('chat-review-title')) ||
     (!reportState.sent && $('chat-report-title')) ||
     $('chat-report-body') ||
     $('btn-submit-anon');
@@ -340,7 +349,8 @@ export function renderReportPanel({ notifyReady = false } = {}) {
     $('slot-pic-what'),
     hasWhat && reportState.whatPic ? { img: reportState.whatPic } : { emo: '📝' }
   );
-  put('slot-val-what', hasWhat ? cleanWhat : t('chat_slot_waiting'));
+  const shortWhat = cleanWhat.length > 220 ? `${cleanWhat.slice(0, 219).trimEnd()}…` : cleanWhat;
+  put('slot-val-what', hasWhat ? shortWhat : t('chat_slot_waiting'));
 
   const toVisual = TO_VISUAL[reportState.to] || TO_VISUAL.guidance;
   setSlotVisual($('slot-pic-to'), toVisual);
@@ -349,9 +359,16 @@ export function renderReportPanel({ notifyReady = false } = {}) {
     btn.setAttribute('aria-pressed', String(btn.dataset.pickTo === reportState.to));
   });
 
-  const submitBtn = $('btn-submit-anon');
-  if (submitBtn) submitBtn.disabled = submittingAnonymous || reportState.sent ||
-    (!value('anon-extra') && !document.querySelector('#chat-messages .bubble.own'));
+  const reviewBtn = $('btn-review-anon');
+  if (reviewBtn) {
+    reviewBtn.disabled = !hasWhat && !reportState.hasNewMessages;
+  }
+  show('anon-panel', !reportState.reviewing && !reportState.sent);
+  show('form-chat-review', reportState.reviewing);
+  show('btn-review-anon', !reportState.reviewing);
+  show('btn-submit-anon', reportState.reviewing);
+  show('chat-report-foot-note', !reportState.reviewing);
+  if (reportState.reviewing) renderReview();
 
   put(
     'chat-report-foot-note',
@@ -420,13 +437,16 @@ function currentModel() {
 }
 
 function applyWhereSelection(place, { manual = false, showHint = true } = {}) {
-  if (!place) return;
   const changed = reportState.where !== place;
   reportState.where = place;
   if (manual) reportState.whereManual = true;
-  if ($('anon-place')) $('anon-place').value = place;
-  lastDetectedPlace = place;
-  if (showHint) syncPlaceHint();
+  if (showHint && place) {
+    lastDetectedPlace = place;
+    syncPlaceHint();
+  } else {
+    lastDetectedPlace = '';
+    show('chat-place-hint', false);
+  }
   if (changed) flashSlot('where');
 }
 
@@ -446,16 +466,14 @@ function applyRecipientSelection(recipient, { manual = false } = {}) {
   const changed = reportState.to !== recipient;
   reportState.to = recipient;
   if (manual) reportState.toManual = true;
-  if ($('anon-recipient')) $('anon-recipient').value = recipient;
   if (changed) flashSlot('to');
 }
 
 function updateLiveReportFromUserMessage(text, serverPlace = null) {
   if (reportState.sent) {
-    reportState.sent = false;
-    reportState.readyToastShown = false;
-    show('anon-confirm-msg', false);
+    resetReportDraft();
   }
+  reportState.hasNewMessages = true;
 
   const detectedPlace = serverPlace || detectSuggestedPlace(text);
   const detectedRecipient = detectRecipientFromMessage(text);
@@ -469,7 +487,7 @@ function updateLiveReportFromUserMessage(text, serverPlace = null) {
     applyRecipientSelection(detectedRecipient);
   }
 
-  if ((!reportState.whereManual || !reportState.where) && detectedPlace) {
+  if (!reportState.whereManual && detectedPlace) {
     applyWhereSelection(detectedPlace, { showHint: true });
   }
 
@@ -486,6 +504,54 @@ function updateLiveReportFromUserMessage(text, serverPlace = null) {
   }
 
   renderReportPanel({ notifyReady: true });
+}
+
+function resetReportDraft() {
+  Object.assign(reportState, {
+    sent: false,
+    what: '',
+    whatManual: false,
+    whatPic: '',
+    hasNewMessages: false,
+    readyToastShown: false,
+  });
+  if ($('anon-extra')) $('anon-extra').value = '';
+  if ($('chat-review-text')) $('chat-review-text').value = '';
+  if ($('chat-report-contact')) $('chat-report-contact').value = '';
+}
+
+function reviewPayload() {
+  const text = value('chat-review-text');
+  return {
+    text,
+    place: value('anon-place'),
+    recipient: value('anon-recipient'),
+    priority: detectCrisis(text) ? 'critica' : 'normal',
+    contactPreference: value('chat-report-contact'),
+  };
+}
+
+function renderReview() {
+  const { text, priority } = reviewPayload();
+  const submitBtn = $('btn-submit-anon');
+  if (submitBtn) submitBtn.disabled = !text || text.length > 2400;
+  put('chat-review-priority', t('chat_review_priority', {
+    priority: t(priority === 'critica' ? 'tp_priority_critical' : 'tp_priority_normal'),
+  }));
+}
+
+function updateReceipt() {
+  if (!reportState.sent) return;
+  const status = getReportDelivery(lastAnonCode);
+  const statusKey = status === 'received' ? 'chat_anon_confirm' :
+    status === 'pending' ? 'chat_anon_pending' : 'chat_anon_sending';
+  put('anon-confirm-msg', t(statusKey, { code: lastAnonCode }));
+  const retry = $('btn-retry-chat-report');
+  if (retry && status === 'received' && document.activeElement === retry) {
+    $('chat-receipt-title')?.focus();
+  }
+  retry?.setAttribute('aria-disabled', String(status !== 'pending'));
+  show('btn-retry-chat-report', status !== 'received');
 }
 
 function buildAudioWaveBars() {
@@ -509,7 +575,8 @@ function cycleFontSizeFromMenu() {
 export function initChat() {
   buildAudioWaveBars();
 
-  registerPageHook('no-adapted', () => {
+  registerPageHook('no-adapted', ({ resuming } = {}) => {
+    if (resuming) return syncReportSheetAccessibility();
     const box = $('chat-messages');
     if (!box?.children.length || !box.querySelector('.bubble.own')) {
       initChatWelcome();
@@ -550,14 +617,15 @@ export function initChat() {
         setSosBannerOpen(true);
       }
 
-      if (result.suggestedPlace && (!reportState.whereManual || !reportState.where)) {
+      if (result.suggestedPlace && !reportState.whereManual) {
         applyWhereSelection(result.suggestedPlace, { showHint: true });
         renderReportPanel({ notifyReady: true });
       }
 
       syncChat();
 
-      if (autoTts && !$('gear-deaf-mode')?.checked) {
+      if (autoTts && uiState.page === 'no-adapted' && !uiState.modal &&
+          !$('gear-deaf-mode')?.checked && !visible($('safe-exit-screen'))) {
         say(result.reply);
       }
     } finally {
@@ -572,7 +640,7 @@ export function initChat() {
     autoTts = !autoTts;
     $('btn-toggle-auto-tts')?.setAttribute('aria-checked', String(autoTts));
     syncBotVoiceButton();
-    if (!autoTts) window.speechSynthesis?.cancel();
+    if (!autoTts) stopSpeaking();
   });
 
   on('btn-chat-sos', () => {
@@ -647,7 +715,7 @@ export function initChat() {
       setMenuOpen(false);
     }
     if (
-      isMobileSheetViewport() &&
+      uiState.page === 'no-adapted' && isMobileSheetViewport() &&
       $('chat-report')?.classList.contains('is-open') &&
       !e.target.closest('#chat-report') &&
       !e.target.closest('#btn-chat-toast-open')
@@ -743,66 +811,62 @@ export function initChat() {
     renderReportPanel({ notifyReady: true });
   });
 
-  $('anon-place')?.addEventListener('change', () => {
-    const val = value('anon-place');
-    if (val) {
-      applyWhereSelection(val, { manual: true, showHint: false });
-      renderReportPanel({ notifyReady: true });
-    }
-  });
-
-  $('anon-recipient')?.addEventListener('change', () => {
-    const val = value('anon-recipient');
-    if (val) {
-      applyRecipientSelection(val, { manual: true });
-      renderReportPanel({ notifyReady: true });
-    }
-  });
-
-  on('btn-submit-anon', async () => {
-    if (submittingAnonymous || reportState.sent) return;
-    const chatLines = all('#chat-messages .bubble.own')
-      .map((bubble) => bubble.querySelector('.bubble-text')?.textContent || bubble.textContent)
-      .join('\n');
-    const customText = value('anon-extra');
-    const text = customText.slice(0, 2400) || chatLines.slice(-2400).trim();
-    if (!text) return;
-    const place = value('anon-place') || reportState.where || 'patio';
-    const recipient = value('anon-recipient') || reportState.to;
-
-    submittingAnonymous = true;
+  on('btn-review-anon', () => {
+    const reviewText = $('chat-review-text');
+    if (!reviewText || reportState.reviewing || reportState.sent) return;
+    reviewText.value = reportState.what.trim().slice(0, 2400).trim();
+    $('anon-place').value = reportState.where;
+    $('anon-recipient').value = reportState.to;
+    openSlotEditor('', false);
+    reportState.reviewing = true;
     renderReportPanel();
-    let result;
-    try {
-      result = await addAnonymousNotice(text, place, recipient, detectCrisis(text) ? 'critica' : 'normal');
-    } finally {
-      submittingAnonymous = false;
-    }
-    const { code, delivered } = result;
+    $('chat-review-title')?.focus();
+  });
+  $('chat-review-text')?.addEventListener('input', renderReview);
+
+  on('btn-back-chat-review', () => {
+    const { text, place, recipient } = reviewPayload();
+    reportState.what = text;
+    reportState.whatManual = true;
+    reportState.whatPic = detectWhatPictogram(text) || '';
+    $('anon-extra').value = text;
+    applyWhereSelection(place, { manual: true, showHint: false });
+    applyRecipientSelection(recipient, { manual: true });
+    reportState.reviewing = false;
+    renderReportPanel();
+    $('btn-review-anon')?.focus();
+  });
+
+  onReportDeliveryChange((code) => {
+    if (code === lastAnonCode) updateReceipt();
+  });
+  on('btn-retry-chat-report', () => {
+    if (getReportDelivery(lastAnonCode) === 'pending') retryReportDelivery(lastAnonCode);
+  });
+
+  submit('form-chat-review', () => {
+    if (!reportState.reviewing || reportState.sent) return;
+    const { text, place, recipient, priority, contactPreference } = reviewPayload();
+    if (!text || text.length > 2400) return;
+    const { code, delivery } = startAnonymousNotice(text, place, recipient, priority, contactPreference);
     lastAnonCode = code;
-    lastAnonDelivered = delivered;
     state.place = place;
     uiState.lastReport = text;
 
+    reportState.reviewing = false;
     reportState.sent = true;
-    openSlotEditor('', false);
-    const confirmation = t(delivered ? 'chat_anon_confirm' : 'chat_anon_pending', { code });
-    put('anon-confirm-msg', confirmation);
-    show('anon-confirm-msg', true);
     renderReportPanel();
-
-    appendChatLine(confirmation, false);
-    say(delivered ? t('chat_anon_spoken') : confirmation);
+    updateReceipt();
+    $('chat-receipt-title')?.focus();
+    delivery.then(() => {
+      if (uiState.page === 'no-adapted' && reportState.sent && lastAnonCode === code) {
+        sayWithGuide($('anon-confirm-msg')?.textContent);
+      }
+    });
   });
 
   on('btn-chat-keep-talking', () => {
-    reportState.sent = false;
-    reportState.what = '';
-    reportState.whatManual = false;
-    reportState.whatPic = '';
-    reportState.readyToastShown = false;
-    if ($('anon-extra')) $('anon-extra').value = '';
-    show('anon-confirm-msg', false);
+    resetReportDraft();
     renderReportPanel();
     toggleReportSheet(false);
     $('chat-input')?.focus();
@@ -867,10 +931,7 @@ export function initChat() {
       syncPlaceHint();
     }
 
-    if (lastAnonCode && $('anon-confirm-msg') && !$('anon-confirm-msg').classList.contains('hidden')) {
-      put('anon-confirm-msg', t(lastAnonDelivered ? 'chat_anon_confirm' : 'chat_anon_pending', { code: lastAnonCode }));
-    }
-
+    updateReceipt();
     renderReportPanel();
   });
 

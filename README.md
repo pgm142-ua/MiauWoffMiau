@@ -163,4 +163,6 @@ De forma opcional, desde **Ajustes (⚙️) → API Gemini** o desde el botón *
 
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia **MIT**. Consulta el archivo [`LICENSE`](./LICENSE) para más información.
+El código se distribuye bajo la licencia **MIT**. Consulta el archivo [`LICENSE`](./LICENSE) para más información.
+
+Los pictogramas de [ARASAAC](https://arasaac.org/) son obra de Sergio Palao y propiedad del Gobierno de Aragón. Se distribuyen bajo [CC BY-NC-SA](https://arasaac.org/terms-of-use).

@@ -8,6 +8,42 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+test('speech respects silent mode and ignores completion from a cancelled utterance', async () => {
+  const { isSpeaking, say, sayWithGuide, stopSpeaking } = await import('../src/js/services/speech.js');
+  const utterances = [];
+  const guide = { checked: false };
+  globalThis.document = {
+    getElementById: (id) => id === 'gear-voice-guide' ? guide : null,
+  };
+  globalThis.window = {
+    speechSynthesis: {
+      cancel() {},
+      speak(utterance) { utterances.push(utterance); },
+    },
+  };
+  globalThis.SpeechSynthesisUtterance = class {
+    constructor(text) { this.text = text; }
+  };
+
+  try {
+    sayWithGuide('Lectura automática');
+    assert.equal(utterances.length, 0);
+    say('Lee mi frase');
+    guide.checked = true;
+    sayWithGuide('Otra lectura');
+    assert.deepEqual(utterances.map(({ text }) => text), ['Lee mi frase', 'Otra lectura']);
+    utterances[0].onend();
+    assert.equal(isSpeaking(), true);
+    utterances[1].onend();
+    assert.equal(isSpeaking(), false);
+  } finally {
+    stopSpeaking();
+    delete globalThis.SpeechSynthesisUtterance;
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
 test('index.html enforces First Rule of WAI-ARIA (native HTML elements first)', async () => {
   const html = await fs.readFile(path.join(ROOT_DIR, 'index.html'), 'utf8');
 
@@ -61,7 +97,7 @@ test('index.html enforces valid WAI-ARIA attributes and WCAG 2.1 AA/AAA requirem
 
   // Valid menuitemcheckbox for toggleable chat menu item (no aria-pressed on role="menuitem")
   assert.doesNotMatch(html, /\brole="menuitem"[^>]*\baria-pressed=/i, 'Use role="menuitemcheckbox" + aria-checked instead of role="menuitem" + aria-pressed');
-  assert.match(html, /<button\b[^>]*\bid="btn-toggle-auto-tts"[^>]*\brole="menuitemcheckbox"[^>]*\baria-checked="true"/i);
+  assert.match(html, /<button\b[^>]*\bid="btn-toggle-auto-tts"[^>]*\brole="menuitemcheckbox"[^>]*\baria-checked="false"/i);
 
   // Every role="group" has an accessible name (aria-label or aria-labelledby)
   const groupTags = html.match(/<[a-z0-9]+\b[^>]*\brole="group"[^>]*>/gi) || [];
@@ -76,9 +112,9 @@ test('index.html enforces valid WAI-ARIA attributes and WCAG 2.1 AA/AAA requirem
 
   // Place pills expose pressed state
   const placeButtons = html.match(/<button\b[^>]*\bdata-adapted-place="[^"]+"[^>]*>/gi) || [];
-  assert.equal(placeButtons.length, 4);
+  assert.equal(placeButtons.length, 6);
   for (const btn of placeButtons) {
-    assert.match(btn, /\baria-pressed="(?:true|false)"/i, `Missing aria-pressed on place button: ${btn}`);
+    assert.match(btn, /\baria-pressed="false"/i, `Place should start unselected: ${btn}`);
   }
 
   // Every <img> has an alt attribute
@@ -110,7 +146,9 @@ test('JS modules keep native dialog/progress/ARIA contracts consistent', async (
   assert.match(a11yJs, /safeExit\?\.showModal/);
   assert.match(a11yJs, /addEventListener\('cancel'/);
 
-  assert.doesNotMatch(caaJs, /aria-pressed/);
+  const tabSelection = caaJs.slice(caaJs.indexOf('function selectCaaTab'), caaJs.indexOf('export function drawWords'));
+  assert.match(tabSelection, /aria-selected/);
+  assert.doesNotMatch(tabSelection, /aria-pressed/);
   assert.match(caaJs, /ArrowRight/);
   assert.match(caaJs, /ArrowLeft/);
 
@@ -133,7 +171,7 @@ test('guided help route includes sensations, routine, and Yes/No/Unknown scenes'
   assert.match(html, /data-guided-routine="recreo"/i);
   assert.equal((html.match(/data-guided-answer="no-lo-se"/gi) || []).length >= 5, true);
   assert.match(flowJs, /go\('guided-help'\)/);
-  assert.match(flowJs, /btn-send-guided-help/);
+  assert.match(flowJs, /btn-review-guided-help/);
   assert.match(teacherJs, /tp_structured_help_title/);
 });
 
@@ -223,10 +261,12 @@ test('router.js registers guided-help and safe-status in FLOW_STEPS and NAV_TAB_
   assert.match(navTabBlock, /'safe-status'\s*:/);
 });
 
-test('flow.js shows #adapted-sent-confirm AFTER go("adapted-3")', async () => {
-  const flowJs = await fs.readFile(path.join(ROOT_DIR, 'src/js/modules/flow.js'), 'utf8');
-  const matches = [...flowJs.matchAll(/go\('adapted-3'\);[\s\S]{0,160}show\('adapted-sent-confirm',\s*true\);/g)];
-  assert.equal(matches.length, 2, 'Both immediate-help and guided-help must show #adapted-sent-confirm after go("adapted-3")');
+test('student report review is editable and the receipt exposes delivery status', async () => {
+  const html = await fs.readFile(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.match(html, /<label\b[^>]*for="report-review-text"/i);
+  assert.match(html, /<textarea\b[^>]*id="report-review-text"[^>]*required/i);
+  assert.match(html, /<section\b[^>]*id="screen-urgent-choice"[\s\S]*?id="btn-urgent-send"/i);
+  assert.match(html, /<div\b[^>]*role="status">\s*<strong\b[^>]*id="report-receipt-status"/i);
 });
 
 test('every new i18n key exists in all 7 locales (es, ca, en, fr, de, pt, ar)', async () => {
@@ -260,6 +300,10 @@ test('every new i18n key exists in all 7 locales (es, ca, en, fr, de, pt, ar)', 
     'gh_badge',
     'gh_title',
     'gh_desc',
+    'gh_intro',
+    'gh_talk',
+    'gh_questions',
+    'gh_talk_report',
     'gh_body_title',
     'gh_body_aria',
     'gh_sens_pain',
@@ -297,6 +341,18 @@ test('every new i18n key exists in all 7 locales (es, ca, en, fr, de, pt, ar)', 
     'gh_btn_send',
     'gh_report_fmt',
     'gh_report_sender',
+    'patio_map_title',
+    'patio_court',
+    'patio_benches',
+    'patio_gate',
+    'caa_change_place',
+    'caa_edit_piece',
+    'caa_place_from_phrase',
+    'report_pause',
+    'calm_return_phrase',
+    'gear_preview',
+    'gear_preview_phrase',
+    'gear_preview_next',
     'par_place_label',
     'par_recipient_label',
     'par_safe_confirm_prefix',
@@ -318,6 +374,10 @@ test('every new i18n key exists in all 7 locales (es, ca, en, fr, de, pt, ar)', 
     'tp_priority_critical',
     'tp_priority_normal',
     'api_server_desc',
+    'calm_static',
+    'calm_start',
+    'calm_paused',
+    'calm_complete',
   ];
 
   for (const lang of locales) {

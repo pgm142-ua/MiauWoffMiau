@@ -175,7 +175,7 @@
 .contrast .fc .ok,
 .contrast .visual-card .ok,
 .contrast .emotion-card .ok,
-.contrast .tool-btn[aria-pressed="true"],
+.contrast .tool-btn-listen.speaking,
 .contrast .font-seg-btn[aria-pressed="true"],
 .contrast .nav-item.active,
 .contrast .nav-item[aria-current="page"],
@@ -205,7 +205,7 @@
 .contrast .fc .ok *,
 .contrast .visual-card .ok *,
 .contrast .emotion-card .ok *,
-.contrast .tool-btn[aria-pressed="true"] *,
+.contrast .tool-btn-listen.speaking *,
 .contrast .font-seg-btn[aria-pressed="true"] *,
 .contrast .nav-item.active *,
 .contrast .nav-item[aria-current="page"] *,
@@ -269,6 +269,19 @@
   background: #FFD400 !important;
   color: #000000 !important;
   border-color: #FFD400 !important;
+}
+
+.contrast .caa-word-editable {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.contrast .patio-zone {
+  border-color: var(--line);
+}
+
+.contrast .patio-zone[aria-pressed="true"] {
+  border-color: var(--primary);
 }
 
 .contrast .step-badge,

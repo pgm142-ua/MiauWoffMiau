@@ -176,6 +176,9 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
           place: 'hallways',
           recipient: 'guidance',
           structuredHelp: true,
+          status: 'seguimiento',
+          reviewedAt: '2026-11-28T10:00:00.000Z',
+          statusHistory: [{ status: 'seguimiento', note: 'Invented review' }],
           routine: 'pasillo',
           guidedDetails: {
             sensations: ['Dolor de cabeza'],
@@ -194,6 +197,7 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
     assert.equal(lookupRes.statusCode, 200);
     assert.equal(lookupRes.body.id, 'SAFE-K7M9P2');
     assert.equal(lookupRes.body.status, 'nuevo');
+    assert.equal(lookupRes.body.reviewedAt, null);
     assert.ok(lookupRes.body.updatedAt);
     assert.ok(Array.isArray(lookupRes.body.statusHistory));
     assert.equal(lookupRes.body.text, undefined);
@@ -254,17 +258,30 @@ test('api/reports.js GET ?id= prevents IDOR PII leak and staff endpoints enforce
       {
         method: 'PATCH',
         headers: { authorization: 'Bearer SECRET-STAFF-123' },
-        body: { id: 'safe-k7m9p2', status: 'resuelto', note: 'Atendido por orientación' },
+        body: { id: 'safe-k7m9p2', status: 'seguimiento', note: 'Atendido por orientación' },
       },
       okPatch
     );
     assert.equal(okPatch.statusCode, 200);
-    assert.equal(okPatch.body.report.status, 'resuelto');
+    assert.equal(okPatch.body.report.status, 'seguimiento');
+
+    const reviewedLookup = createMockRes();
+    reportsHandler({ method: 'GET', query: { id: 'SAFE-K7M9P2' } }, reviewedLookup);
+    assert.equal(reviewedLookup.body.reviewedAt, okPatch.body.report.updatedAt);
+    assert.equal(reviewedLookup.body.statusHistory.at(-1).note, undefined);
 
     // DELETE without auth -> 401
     const unauthDelete = createMockRes();
     reportsHandler({ method: 'DELETE', headers: {} }, unauthDelete);
     assert.equal(unauthDelete.statusCode, 401);
+
+    const resolved = createMockRes();
+    reportsHandler({
+      method: 'PATCH',
+      headers: { 'x-staff-token': 'SECRET-STAFF-123' },
+      body: { id: 'SAFE-K7M9P2', status: 'resuelto' },
+    }, resolved);
+    assert.equal(resolved.statusCode, 200);
 
     // DELETE with valid X-Staff-Token clears resolved -> 200
     const okDelete = createMockRes();
@@ -443,13 +460,13 @@ test('anonymous notices send only report data and wait for the server acknowledg
       return { ok: res.statusCode < 300, status: res.statusCode, json: async () => res.body };
     };
     const state = await import('../src/js/core/state.js?anonymous-notice');
-    const { code, delivered } = await state.addAnonymousNotice('First line\nSecond line', 'hallways', 'director', 'normal');
-    assert.equal(delivered, false);
+    const { code, delivery } = state.startAnonymousNotice('First line\nSecond line', 'hallways', 'director', 'normal', 'written');
+    assert.equal(await delivery, false);
     assert.equal(requests[0].options.credentials, 'omit');
     assert.equal(requests[0].options.referrerPolicy, 'no-referrer');
     assert.deepEqual(requests[0].body, {
       anonymous: true, id: code, text: 'First line\nSecond line', place: 'hallways',
-      recipient: 'director', priority: 'normal',
+      recipient: 'director', priority: 'normal', contactPreference: 'written',
     });
     offline = false;
     assert.equal(await state.syncPendingReports(), 0);
@@ -471,7 +488,13 @@ test('anonymous notices send only report data and wait for the server acknowledg
     assert.equal(report.recipient, 'director');
     assert.equal(report.place, 'hallways');
     assert.equal(report.context, '');
+    assert.equal(report.contactPreference, 'written');
     for (const field of ['ip', 'name', 'source']) assert.equal(report[field], undefined);
+
+    const lookup = createMockRes();
+    reportsHandler({ method: 'GET', query: { id: code } }, lookup);
+    assert.equal(lookup.statusCode, 200);
+    assert.equal(lookup.body.contactPreference, undefined);
   } finally {
     globalThis.fetch = originalFetch;
     __clearReportsForTests();
@@ -494,7 +517,7 @@ test('src/js/core/state.js generates high-entropy SAFE- codes, retries sync, and
         if (shouldFailPost) {
           return { ok: false, status: 503 };
         }
-        return { ok: true, status: 201 };
+        return { ok: true, status: 201, json: async () => ({ ok: true, id: JSON.parse(opts.body).id }) };
       }
       if (url === '/api/reports' && (opts.method || 'GET') === 'GET') {
         const token = opts.headers?.['X-Staff-Token'] || '';
@@ -559,5 +582,111 @@ test('src/js/core/state.js generates high-entropy SAFE- codes, retries sync, and
     assert.equal(deleteReq.headers['X-Staff-Token'], 'SESSION-TOKEN');
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('guided delivery stays pending after a lost receipt and only acknowledges an identical replay', async () => {
+  const { store } = setupBrowserGlobals();
+  __clearReportsForTests();
+  const originalFetch = globalThis.fetch;
+  try {
+    let postAttempts = 0;
+    let dropReceipt = true;
+    globalThis.fetch = async (_url, options) => {
+      postAttempts += 1;
+      const res = createMockRes();
+      reportsHandler({ method: 'POST', body: options.body }, res);
+      if (dropReceipt) throw new Error('Connection interrupted before acknowledgement');
+      return { ok: res.statusCode < 300, status: res.statusCode, json: async () => res.body };
+    };
+
+    const state = await import('../src/js/core/state.js?guided-delivery');
+    const changes = [];
+    const stop = state.onReportDeliveryChange((code, status) => changes.push({ code, status }));
+    const { code, delivery } = state.startNotice('Me cuesta hablar de esto', '', 'guidance', 'Alumno');
+    assert.equal(state.getReportDelivery(code), 'sending');
+    assert.equal(JSON.parse(store.get('contigo.pendingSync'))[0].id, code);
+    assert.equal(await delivery, false);
+    assert.equal(state.getReportDelivery(code), 'pending');
+
+    dropReceipt = false;
+    const retry = state.retryReportDelivery(code);
+    assert.equal(state.retryReportDelivery(code), retry);
+    assert.equal(await retry, true);
+    assert.equal(postAttempts, 2);
+    assert.equal(state.getReportDelivery(code), 'received');
+    assert.deepEqual(changes.map((entry) => entry.status), ['sending', 'pending', 'sending', 'received']);
+    stop();
+
+    const collision = createMockRes();
+    reportsHandler({ method: 'POST', body: { id: code, text: 'Otro aviso' } }, collision);
+    assert.equal(collision.statusCode, 409);
+
+    const reloaded = await import('../src/js/core/state.js?guided-delivery-reloaded');
+    assert.equal(reloaded.getReportDelivery(code), 'received');
+  } finally {
+    globalThis.fetch = originalFetch;
+    __clearReportsForTests();
+  }
+});
+
+test('SAFE lookup distinguishes an offline notice, confirmed receipt and staff review', async () => {
+  setupBrowserGlobals();
+  __clearReportsForTests();
+  const originalFetch = globalThis.fetch;
+  try {
+    const handlers = new Map();
+    const elements = Object.fromEntries(
+      ['form-safe-status', 'safe-status-code', 'safe-status-result', 'safe-status-retry'].map((id) => [id, {
+        addEventListener(name, callback) {
+          handlers.set(id + ':' + name, callback);
+        },
+        classList: { toggle() {} },
+      }])
+    );
+    document.getElementById = (id) => elements[id] ?? null;
+    const lookup = () => handlers.get('form-safe-status:submit')({ preventDefault() {} });
+    const result = elements['safe-status-result'];
+    let offline = true;
+    globalThis.fetch = async (url, options) => {
+      if (offline) throw new Error('Offline');
+      const res = createMockRes();
+      reportsHandler({ url, method: options.method, body: options.body }, res);
+      return { ok: res.statusCode < 300, status: res.statusCode, json: async () => res.body };
+    };
+
+    const { startNotice, syncPendingReports } = await import('../src/js/core/state.js');
+    const { initSafeStatus } = await import('../src/js/modules/safe-status.js');
+    initSafeStatus();
+    const { code, delivery } = startNotice('Necesito ayuda', '', 'guidance');
+    elements['safe-status-code'].value = code;
+    lookup();
+    assert.match(result.textContent, /Enviando/);
+    await delivery;
+    assert.match(result.textContent, /Pendiente de envío/);
+
+    offline = false;
+    handlers.get('safe-status-retry:click')();
+    await syncPendingReports();
+    assert.match(result.textContent, /Recibido por el centro/);
+
+    const review = createMockRes();
+    reportsHandler({
+      method: 'PATCH',
+      headers: { 'x-staff-token': process.env.STAFF_ACCESS_TOKEN?.trim() || 'CONTIGO' },
+      body: { id: code, status: 'seguimiento' },
+    }, review);
+    assert.equal(review.statusCode, 200);
+    lookup();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.match(result.textContent, /Lo ha visto una persona del centro/);
+
+    __clearReportsForTests();
+    lookup();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.match(result.textContent, /El centro confirmó la recepción/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    __clearReportsForTests();
   }
 });

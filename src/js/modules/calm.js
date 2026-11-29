@@ -1,91 +1,88 @@
 /**
- * Módulo del Rincón de Calma (respiración guiada visual y por voz).
+ * Rincón de Calma con respiración a ritmo propio o guiada.
  */
 
-import { $, all, on, put } from '../core/dom.js';
-import { registerPageHook } from '../core/router.js';
+import { $, all, on, put, show, visible } from '../core/dom.js';
+import { registerPageHook, resumePausedReport } from '../core/router.js';
 import { uiState } from '../core/state.js';
 import { onLanguageChange, t } from '../services/i18n.js';
 import { say } from '../services/speech.js';
 
-const CYCLE_MAX = 5;
+const PHASE_MS = 4000;
+const CYCLE_COUNT = 5;
 
-let breathingTimer = null;
-let isInhaling = true;
-let progressStep = 0;
-let isPaused = false;
+let timer;
+let phase = 0;
+let status = 'idle';
 
-function setPauseButtonLabel(btn, paused) {
-  if (!btn) return;
-  const label = t(paused ? 'calm_resume' : 'calm_pause');
-  const span = all('span', btn).find(
-    (el) => el.getAttribute('aria-hidden') !== 'true' && el.textContent.trim().length > 0
-  );
-  if (span) {
-    span.textContent = label;
-    return;
-  }
-
-  const textNode = Array.from(btn.childNodes).find(
-    (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0
-  );
-  if (textNode) {
-    const leading = textNode.textContent.match(/^\s*/)?.[0] || '';
-    textNode.textContent = leading + label;
-    return;
-  }
-
-  const created = document.createElement('span');
-  created.textContent = label;
-  btn.appendChild(created);
-}
-
-function renderCalmState() {
-  put('breathing-text', t(isInhaling ? 'calm_inhale' : 'calm_exhale'));
-
+function render() {
+  const inSession = status === 'running' || status === 'paused';
+  const inhaling = phase % 2 === 0;
   const circle = $('breathing-circle');
-  if (circle) {
-    circle.classList.toggle('inhale', isInhaling);
-    circle.classList.toggle('exhale', !isInhaling);
-    circle.classList.toggle('paused', isPaused);
-  }
+  circle.classList.toggle('inhale', inSession && inhaling);
+  circle.classList.toggle('exhale', inSession && !inhaling);
+  circle.classList.toggle('paused', status === 'paused');
 
-  all('.calm-prog i').forEach((bar, index) => {
-    bar.classList.toggle('on', index < progressStep);
-    bar.classList.toggle('half', index === progressStep);
+  const instruction = {
+    idle: '',
+    running: inhaling ? 'calm_inhale' : 'calm_exhale',
+    paused: 'calm_paused',
+    complete: 'calm_complete',
+  }[status];
+  put('breathing-text', instruction ? t(instruction) : '');
+  put('btn-calm-toggle', t({
+    idle: 'calm_start',
+    running: 'calm_pause',
+    paused: 'calm_resume',
+    complete: 'calm_start',
+  }[status]));
+
+  show('calm-progress', status !== 'idle');
+  all('#calm-progress i').forEach((bar, index) => {
+    bar.classList.toggle('on', index < Math.floor(phase / 2));
+    bar.classList.toggle('half', inSession && !inhaling && index === Math.floor(phase / 2));
   });
-
-  const pauseBtn = $('btn-calm-pause');
-  if (pauseBtn) {
-    pauseBtn.setAttribute('aria-pressed', String(isPaused));
-    setPauseButtonLabel(pauseBtn, isPaused);
-  }
 }
 
-function resetCalmCycle() {
-  isInhaling = true;
-  progressStep = 0;
-  isPaused = false;
-  renderCalmState();
+function reset() {
+  clearInterval(timer);
+  phase = 0;
+  status = 'idle';
+  render();
+}
+
+function advance() {
+  if (uiState.page !== 'calm') {
+    reset();
+    return;
+  }
+  if (visible($('safe-exit-screen'))) return;
+  phase += 1;
+  if (phase === CYCLE_COUNT * 2) {
+    clearInterval(timer);
+    status = 'complete';
+  }
+  render();
 }
 
 export function initCalm() {
-  clearInterval(breathingTimer);
-  resetCalmCycle();
+  registerPageHook('calm', reset);
+  onLanguageChange(render);
+  on('btn-calm-return-report', () => {
+    reset();
+    resumePausedReport();
+  });
 
-  registerPageHook('calm', resetCalmCycle);
-  onLanguageChange(renderCalmState);
-
-  breathingTimer = setInterval(() => {
-    if (uiState.page !== 'calm' || isPaused) return;
-    isInhaling = !isInhaling;
-    progressStep = (progressStep + 1) % (CYCLE_MAX + 1);
-    renderCalmState();
-  }, 4000);
-
-  on('btn-calm-pause', () => {
-    isPaused = !isPaused;
-    renderCalmState();
+  on('btn-calm-toggle', () => {
+    if (status === 'running') {
+      clearInterval(timer);
+      status = 'paused';
+    } else {
+      if (status === 'complete') phase = 0;
+      status = 'running';
+      timer = setInterval(advance, PHASE_MS);
+    }
+    render();
   });
 
   on('btn-calm-sound', () => say(t('calm_voice_guide')));

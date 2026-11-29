@@ -2,11 +2,12 @@
  * Servicios de accesibilidad por voz (TTS/STT) y notificaciones visuales (toast / barra sorda).
  */
 
-import { $, on, put, show, value } from '../core/dom.js';
+import { $, on, put, show, value, visible } from '../core/dom.js';
 import { getLocale, t } from './i18n.js';
 
 let toastTimer = null;
 let recognitionInstance = null;
+let activeUtterance = null;
 let speaking = false;
 const speechListeners = new Set();
 
@@ -28,6 +29,7 @@ export function onSpeechStateChange(listener) {
 }
 
 export function stopSpeaking() {
+  activeUtterance = null;
   window.speechSynthesis?.cancel();
   setSpeaking(false);
 }
@@ -46,7 +48,13 @@ export function message(text) {
   }, 3600);
 }
 
+export function sayWithGuide(text) {
+  if ($('gear-voice-guide')?.checked && !$('gear-deaf-mode')?.checked &&
+      !visible($('safe-exit-screen'))) say(text);
+}
+
 export function say(text) {
+  if (!text || $('help-screen')?.open) return;
   if ($('gear-deaf-mode')?.checked) {
     message(text);
     return;
@@ -55,13 +63,18 @@ export function say(text) {
     message(text);
     return;
   }
-  window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = getLocale();
   utterance.rate = Number(value('gear-speech-rate') || 1);
-  utterance.onstart = () => setSpeaking(true);
-  utterance.onend = () => setSpeaking(false);
-  utterance.onerror = () => setSpeaking(false);
+  const finish = () => {
+    if (activeUtterance !== utterance) return;
+    activeUtterance = null;
+    setSpeaking(false);
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
+  activeUtterance = utterance;
+  window.speechSynthesis.cancel();
   setSpeaking(true);
   window.speechSynthesis.speak(utterance);
 }

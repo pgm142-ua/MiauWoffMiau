@@ -5,7 +5,7 @@
  */
 
 import { $, node, on, put, show, value } from '../core/dom.js';
-import { addNotice, state, uiState } from '../core/state.js';
+import { state, uiState } from '../core/state.js';
 import { analyzeDailyStory } from '../services/gemini.js';
 import {
   getLang,
@@ -14,7 +14,8 @@ import {
   translateFeeling,
   translatePlace,
 } from '../services/i18n.js';
-import { message, say } from '../services/speech.js';
+import { message, say, sayWithGuide } from '../services/speech.js';
+import { reviewReport } from './report-review.js';
 
 const VALID_PLACES = new Set(['patio', 'hallways', 'class', 'entrance', 'digital']);
 const VALID_ALERTS = new Set(['low', 'medium', 'high']);
@@ -174,7 +175,6 @@ async function handleAnalyze() {
 
   show('daily-story-loading', true);
   show('daily-story-results', false);
-  show('daily-story-sent-confirm', false);
 
   try {
     const result = await analyzeDailyStory(storyText, getLang());
@@ -194,18 +194,12 @@ async function handleAnalyze() {
     show('daily-story-results', true);
 
     const resultsHeading = $('daily-story-results-title');
-    if (resultsHeading) {
+    if (resultsHeading && uiState.page === 'daily-story') {
       resultsHeading.tabIndex = -1;
       resultsHeading.focus({ preventScroll: true });
     }
 
-    if (
-      $('gear-voice-guide')?.checked &&
-      !$('gear-deaf-mode')?.checked &&
-      currentAnalysis.supportMessage
-    ) {
-      say(currentAnalysis.supportMessage);
-    }
+    if (uiState.page === 'daily-story') sayWithGuide(currentAnalysis.supportMessage);
   } finally {
     isAnalyzing = false;
     if (analyzeBtn) analyzeBtn.disabled = false;
@@ -228,7 +222,7 @@ function handleReadResults() {
   if (spoken) say(spoken);
 }
 
-function handleSendToTeacher() {
+function handleReviewForTeacher() {
   const storyText = currentStoryText || value('daily-story-input');
   const causes = Array.isArray(currentAnalysis?.causes) ? currentAnalysis.causes : [];
 
@@ -269,8 +263,6 @@ function handleSendToTeacher() {
 
   const reportText = reportParts.filter(Boolean).join(' · ');
   const place = normalizePlace(currentAnalysis?.place);
-  state.place = place;
-  uiState.lastReport = reportText;
 
   const school = value('daily-story-school');
   const roleStr = t(state.branch === 'testigo' ? 'role_witness' : 'role_victim');
@@ -278,22 +270,20 @@ function handleSendToTeacher() {
     ? t('ad3_sender_named', { school, role: roleStr })
     : t('ad3_sender_anon', { role: roleStr });
 
-  const code = addNotice(reportText, place, 'teacher_tutor', sender, {
-    alertLevel,
-    source: 'daily-story',
+  reviewReport({
+    text: reportText,
+    place,
+    recipient: 'teacher_tutor',
+    context: sender,
+    extra: { alertLevel, source: 'daily-story' },
   });
-
-  put('daily-story-safe-code', code);
-  show('daily-story-sent-confirm', true);
-  say(t('story_sent_spoken'));
 }
 
 export function initDailyStory() {
   on('btn-story-read-intro', () => say(`${t('story_title')}. ${t('story_desc')}`));
   on('btn-analyze-daily-story', handleAnalyze);
   on('btn-story-read-results', handleReadResults);
-  on('btn-story-send-teacher', handleSendToTeacher);
-  on('btn-story-speak-sent', () => say(uiState.lastReport || t('ad3_speak_fallback')));
+  on('btn-story-send-teacher', handleReviewForTeacher);
 
   onLanguageChange(() => {
     if (currentAnalysis) {

@@ -8,12 +8,16 @@ import { save } from '../core/storage.js';
 import { registerPageHook } from '../core/router.js';
 import { getLocale, onLanguageChange, t, translatePlace } from '../services/i18n.js';
 import { message, say } from '../services/speech.js';
+import { reviewReport } from './report-review.js';
 
-export function drawDiary() {
+const deletedEntries = [];
+
+export function drawDiary(restoredEntry) {
   const area = $('diary-entries-list');
   if (!area) return;
   area.replaceChildren();
   put('diary-count', diary.length);
+  show('diary-undo', deletedEntries.length > 0);
 
   if (!value('diary-date') && $('diary-date')) {
     $('diary-date').value = localDate();
@@ -28,20 +32,31 @@ export function drawDiary() {
 
   for (const entry of diary.slice().sort((a, b) => b.date.localeCompare(a.date))) {
     const card = node('article', '', 'record');
+    const text = entry.textKey ? t(entry.textKey) : entry.text;
+    const useEntry = node('button', t('diary_use_entry'), 'btn-mini');
+    useEntry.type = 'button';
+    useEntry.onclick = () => reviewReport({ text, recipient: 'teacher_tutor' });
     const del = node('button', t('diary_delete_btn'), 'btn-mini');
     del.type = 'button';
     del.onclick = () => {
-      diary.splice(diary.indexOf(entry), 1);
+      const index = diary.indexOf(entry);
+      if (index < 0) return;
+      deletedEntries.push({ entry, index });
+      diary.splice(index, 1);
       save('diario', diary);
       drawDiary();
+      refreshDiaryAnalysis();
+      $('btn-diary-undo').focus();
     };
     card.append(
       node('strong', t('diary_entry_meta', { place: translatePlace(entry.place), level: entry.level })),
       node('small', stamp(entry.date, locale)),
-      node('p', entry.textKey ? t(entry.textKey) : entry.text),
+      node('p', text),
+      useEntry,
       del
     );
     area.append(card);
+    if (entry === restoredEntry) del.focus();
   }
 }
 
@@ -66,8 +81,21 @@ function renderDiaryAnalysis(speak = false) {
   if (speak) say(analysis);
 }
 
+function refreshDiaryAnalysis() {
+  if (!$('diary-analysis-box')?.classList.contains('hidden')) renderDiaryAnalysis();
+}
+
 export function initDiary() {
-  registerPageHook('diary', drawDiary);
+  registerPageHook('diary', () => drawDiary());
+
+  on('btn-diary-undo', () => {
+    const deleted = deletedEntries.pop();
+    if (!deleted) return;
+    diary.splice(deleted.index, 0, deleted.entry);
+    save('diario', diary);
+    drawDiary(deleted.entry);
+    refreshDiaryAnalysis();
+  });
 
   submit('form-diary-entry', () => {
     const rawText = value('diary-desc');
@@ -96,9 +124,7 @@ export function initDiary() {
 
   onLanguageChange(() => {
     drawDiary();
-    if ($('diary-analysis-box') && !$('diary-analysis-box').classList.contains('hidden')) {
-      renderDiaryAnalysis(false);
-    }
+    refreshDiaryAnalysis();
   });
 
   drawDiary();
