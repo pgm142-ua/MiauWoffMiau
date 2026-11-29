@@ -1811,24 +1811,216 @@
       </section>
 
       <div id="teacher-panel-content" class="hidden">
-        <div class="hotspot-box">
-          <h2 style="margin-top: 0;" data-i18n="tp_hotspot_title">Mapa de Puntos Calientes (Momentos No Estructurados)</h2>
-          <div id="teacher-hotspot-bars" class="hotspot-bars" style="font-weight: 700; color: var(--primary);"></div>
+        <section id="teacher-heatmap-section" class="hm-shell" aria-labelledby="hm-heading">
+          <div id="hm-critical-banner" class="hm-critical-banner hidden" role="alert" aria-live="assertive">
+            <div class="hm-critical-banner-info">
+              <strong data-i18n="hm_critical_banner_title">Alerta crítica pendiente de atención</strong>
+              <span id="hm-critical-banner-text"></span>
+            </div>
+            <button type="button" id="btn-hm-focus-critical" class="btn btn-primary hm-critical-focus-btn" data-i18n="hm_btn_focus_critical">Atender ahora</button>
+          </div>
+
+          <div class="hm-head">
+            <div>
+              <h2 id="hm-heading" data-i18n="tp_hotspot_title">Mapa de Puntos Calientes (Momentos No Estructurados)</h2>
+              <p class="hm-subtitle" data-i18n="hm_subtitle">Vista rápida por zonas, carga y franjas para priorizar la prevención.</p>
+            </div>
+            <button type="button" id="btn-hm-refresh" class="btn btn-soft" data-i18n="hm_btn_refresh">Actualizar</button>
+          </div>
+
+          <div id="hm-kpis" class="hm-kpi-grid hm-kpi-compact">
+            <article id="hm-kpi-hottest" class="hm-kpi-card"></article>
+            <article id="hm-kpi-critical" class="hm-kpi-card"></article>
+            <article id="hm-kpi-response" class="hm-kpi-card"></article>
+          </div>
+
+          <div class="hm-controls hm-controls-compact">
+            <div class="hm-view-switch" role="group" aria-label="Vistas del mapa de calor" data-i18n-aria-label="hm_views_aria">
+              <button type="button" class="chip-btn" data-hm-view="iso" aria-pressed="true" data-i18n="hm_view_iso">Plano del centro</button>
+              <button type="button" class="chip-btn" data-hm-view="bars" aria-pressed="false" data-i18n="hm_view_bars">Comparativa</button>
+              <button type="button" class="chip-btn" data-hm-view="temporal" aria-pressed="false" data-i18n="hm_view_temporal">Días y franjas</button>
+            </div>
+
+            <div class="hm-quick-period" role="group" aria-label="Período rápido" data-i18n-aria-label="hm_filter_period_label">
+              <button type="button" class="chip-btn" data-hm-quick-period="24h" aria-pressed="false" data-i18n="hm_period_24h">Últimas 24 h</button>
+              <button type="button" class="chip-btn" data-hm-quick-period="7d" aria-pressed="false" data-i18n="hm_period_7d">Últimos 7 días</button>
+              <button type="button" class="chip-btn" data-hm-quick-period="all" aria-pressed="true" data-i18n="hm_period_all">Todo el historial</button>
+            </div>
+          </div>
+
+          <details id="hm-filters-drawer" class="hm-filters-drawer">
+            <summary class="hm-filters-summary">
+              <span data-i18n="hm_filters_drawer_label">Filtros avanzados y capas</span>
+              <span id="hm-active-filters-badge" class="hm-active-filters-badge hidden">0</span>
+            </summary>
+            <div class="hm-filters-drawer-body">
+              <div class="hm-layer-switch" role="group" aria-label="Capas de información" data-i18n-aria-label="hm_layers_aria">
+                <button type="button" class="chip-btn" data-hm-layer="incidencias" aria-pressed="true" data-i18n="hm_layer_incidencias">Incidencias</button>
+                <button type="button" class="chip-btn" data-hm-layer="bullying" aria-pressed="false" data-i18n="hm_layer_bullying">Acoso y malestar</button>
+                <button type="button" class="chip-btn" data-hm-layer="profesorado" aria-pressed="false" data-i18n="hm_layer_profesorado">Cobertura docente</button>
+              </div>
+
+              <div class="hm-filters">
+                <div class="hm-filter-field">
+                  <label for="hm-filter-period" data-i18n="hm_filter_period_label">Período</label>
+                  <select id="hm-filter-period" class="form-control hm-select">
+                    <option value="all" data-i18n="hm_period_all">Todo el historial</option>
+                    <option value="24h" data-i18n="hm_period_24h">Últimas 24 h</option>
+                    <option value="7d" data-i18n="hm_period_7d">Últimos 7 días</option>
+                    <option value="30d" data-i18n="hm_period_30d">Últimos 30 días</option>
+                  </select>
+                </div>
+
+                <div class="hm-filter-field">
+                  <label for="hm-filter-severity" data-i18n="hm_filter_severity_label">Gravedad</label>
+                  <select id="hm-filter-severity" class="form-control hm-select">
+                    <option value="todas" data-i18n="hm_severity_all">Todas</option>
+                    <option value="critica" data-i18n="hm_severity_critical">Solo críticas</option>
+                    <option value="normal" data-i18n="hm_severity_normal">Solo normales</option>
+                  </select>
+                </div>
+
+                <div class="hm-filter-field">
+                  <label for="hm-filter-recipient" data-i18n="hm_filter_recipient_label">Responsable</label>
+                  <select id="hm-filter-recipient" class="form-control hm-select">
+                    <option value="todos" data-i18n="hm_recipient_all">Todo el equipo</option>
+                    <option value="tutor" data-i18n="recipient_tutor">Tutor/a del grupo</option>
+                    <option value="guidance" data-i18n="recipient_guidance">Orientación y Bienestar</option>
+                    <option value="director" data-i18n="recipient_director">Dirección / Convivencia</option>
+                    <option value="teacher" data-i18n="recipient_teacher">Docente</option>
+                  </select>
+                </div>
+
+                <div class="hm-filter-field">
+                  <label for="hm-filter-scale" data-i18n="hm_filter_scale_label">Escala</label>
+                  <select id="hm-filter-scale" class="form-control hm-select">
+                    <option value="fixed" data-i18n="hm_scale_fixed">Umbrales fijos</option>
+                    <option value="relative" data-i18n="hm_scale_relative">Relativa al máximo</option>
+                  </select>
+                </div>
+              </div>
+              <p id="hm-scale-note" class="hm-scale-note" data-i18n="hm_scale_note_fixed">Escala fija de riesgo escolar.</p>
+            </div>
+          </details>
+
+          <div id="hm-legend" class="hm-legend hm-legend-compact" role="group" aria-label="Leyenda de intensidad" data-i18n-aria-label="hm_legend_aria">
+            <span class="hm-legend-item is-none"><span class="hm-legend-dot" aria-hidden="true">○</span><span data-i18n="hm_level_none">Sin registros</span></span>
+            <span class="hm-legend-item is-low"><span class="hm-legend-dot" aria-hidden="true">●</span><span data-i18n="hm_level_low">Baja</span></span>
+            <span class="hm-legend-item is-medium"><span class="hm-legend-dot" aria-hidden="true">◆</span><span data-i18n="hm_level_medium">Moderada</span></span>
+            <span class="hm-legend-item is-high"><span class="hm-legend-dot" aria-hidden="true">▲</span><span data-i18n="hm_level_high">Alta</span></span>
+            <span class="hm-legend-item is-critical"><span class="hm-legend-dot" aria-hidden="true">!</span><span data-i18n="hm_level_critical">Crítica</span></span>
+          </div>
+
+          <div class="hm-workspace">
+            <div class="hm-stage">
+              <div id="hm-view-iso" class="hm-iso-panel">
+                <div class="hm-map-toolbar" role="group" aria-label="Controles de zoom del mapa" data-i18n-aria-label="hm_zoom_aria">
+                  <button type="button" id="btn-hm-zoom-out" class="btn btn-ghost hm-zoom-btn" aria-label="Alejar mapa" data-i18n-aria-label="hm_zoom_out">−</button>
+                  <span id="hm-zoom-level" class="hm-zoom-level" aria-live="polite">100%</span>
+                  <button type="button" id="btn-hm-zoom-in" class="btn btn-ghost hm-zoom-btn" aria-label="Acercar mapa" data-i18n-aria-label="hm_zoom_in">+</button>
+                  <button type="button" id="btn-hm-fit" class="btn btn-soft hm-zoom-fit" data-i18n="hm_zoom_fit">Encuadrar</button>
+                </div>
+
+                <div id="hm-iso-viewport" class="hm-iso-viewport">
+                  <svg id="hm-iso-svg" class="hm-iso-svg" viewBox="0 0 720 420" role="group" aria-labelledby="hm-iso-svg-title hm-iso-svg-desc">
+                    <title id="hm-iso-svg-title" data-i18n="hm_iso_svg_title">Plano isométrico del centro educativo con intensidad de incidencias por zona</title>
+                    <desc id="hm-iso-svg-desc" data-i18n="hm_iso_svg_desc">Plano interactivo con aulas, pasillos y baños, comedor, patio, entrada y entorno digital. Usa los botones de zonas debajo del plano para navegar con teclado.</desc>
+                    <g id="hm-iso-scene"></g>
+                  </svg>
+                </div>
+
+                <div id="hm-zone-buttons" class="hm-zone-buttons" role="group" aria-label="Seleccionar zona del centro" data-i18n-aria-label="hm_zones_aria" hidden></div>
+              </div>
+
+              <div id="hm-view-bars" class="hm-bars-panel hidden">
+                <div class="hm-metric-switch" role="group" aria-label="Métrica de comparación" data-i18n-aria-label="hm_metrics_aria">
+                  <button type="button" class="chip-btn" data-hm-metric="open" aria-pressed="true" data-i18n="hm_metric_open">Casos abiertos</button>
+                  <button type="button" class="chip-btn" data-hm-metric="total" aria-pressed="false" data-i18n="hm_metric_total">Incidencias</button>
+                  <button type="button" class="chip-btn" data-hm-metric="critical" aria-pressed="false" data-i18n="hm_metric_critical">Gravedad alta</button>
+                  <button type="button" class="chip-btn" data-hm-metric="responseTime" aria-pressed="false" data-i18n="hm_metric_response">Tiempo 1.ª atención</button>
+                </div>
+                <ul id="hm-bars-list" class="hm-bars-list"></ul>
+              </div>
+
+              <div id="hm-view-temporal" class="hm-temporal-panel hidden">
+                <div id="hm-temporal-grid" class="hm-temporal-grid"></div>
+                <p id="hm-temporal-summary" class="hm-temporal-summary" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <aside id="hm-detail-panel" class="hm-detail-panel" aria-labelledby="hm-detail-title">
+              <div class="hm-detail-head">
+                <h3 id="hm-detail-title" data-i18n="hm_detail_title_all_open">Alertas del centro</h3>
+                <button type="button" id="btn-hm-detail-close" class="btn btn-ghost hm-detail-close hidden" aria-label="Ver todas las zonas" data-i18n-aria-label="hm_detail_close">✕</button>
+              </div>
+
+              <div id="hm-detail-badges" class="hm-detail-badges"></div>
+
+              <div class="hm-sidebar-controls">
+                <div class="teacher-filters hm-sidebar-filters" role="group" aria-labelledby="title-teacher-panel">
+                  <button type="button" class="chip-btn" data-teacher-filter="todos" aria-pressed="true" data-i18n="tp_filter_all">Todos</button>
+                  <button type="button" class="chip-btn" data-teacher-filter="pendiente" aria-pressed="false" data-i18n="tp_filter_pending">Pendientes</button>
+                  <button type="button" class="chip-btn" data-teacher-filter="seguimiento" aria-pressed="false" data-i18n="tp_filter_tracking">En seguimiento</button>
+                  <button type="button" class="chip-btn" data-teacher-filter="resuelto" aria-pressed="false" data-i18n="tp_filter_resolved">Resueltos</button>
+                </div>
+                <div class="teacher-search-wrap hm-sidebar-search">
+                  <label for="teacher-search-input" class="sr-only" data-i18n="hm_search_label">Buscar aviso por código SAFE o texto</label>
+                  <input type="search" id="teacher-search-input" class="form-control teacher-search-input" placeholder="Buscar SAFE-XXX o texto..." data-i18n-placeholder="hm_search_ph" />
+                </div>
+              </div>
+
+              <p id="hm-detail-empty" class="hm-detail-empty-hint" data-i18n="hm_detail_empty_desc">Pincha cualquier zona del colegio en el mapa para filtrar sus alarmas.</p>
+
+              <div id="hm-zone-alarms-wrap" class="hm-zone-alarms-wrap">
+                <ul id="hm-zone-alarms-list" class="hm-zone-alarms-list" aria-live="polite"></ul>
+              </div>
+
+              <div id="hm-detail-content" class="hm-detail-content hidden">
+                <p id="hm-detail-zero-notice" class="hm-zero-notice hidden" data-i18n="hm_detail_zero_notice">Sin incidencias registradas en este período.</p>
+
+                <details id="hm-action-drawer" class="hm-action-drawer">
+                  <summary class="hm-action-drawer-summary" data-i18n="hm_action_heading">Registrar actuación preventiva y métricas</summary>
+                  <div class="hm-action-drawer-body">
+                    <dl id="hm-detail-metrics" class="hm-detail-metrics"></dl>
+
+                    <form id="form-hm-action" class="hm-action-form" novalidate>
+                      <label for="hm-action-type" data-i18n="hm_action_type_label">Tipo de actuación</label>
+                      <select id="hm-action-type" class="form-control">
+                        <option value="guard" data-i18n="hm_action_guard">Reforzar guardia en la zona</option>
+                        <option value="observe" data-i18n="hm_action_observe">Activar observación discreta</option>
+                        <option value="guidance" data-i18n="hm_action_guidance">Derivar revisión a Orientación</option>
+                        <option value="tea_calm" data-i18n="hm_action_tea_calm">Revisar pauta TEA y espacio de calma</option>
+                      </select>
+                      <label for="hm-action-note" data-i18n="hm_action_note_label">Nota operativa (sin datos personales)</label>
+                      <input type="text" id="hm-action-note" class="form-control" maxlength="180" placeholder="Ej. Refuerzo en cambio de clase de 11:30..." data-i18n-placeholder="hm_action_note_ph" />
+                      <button type="submit" id="btn-hm-action-submit" class="btn btn-primary" data-i18n="hm_action_submit">Aplicar actuación</button>
+                      <p id="hm-action-feedback" class="hm-action-feedback" role="status" aria-live="polite"></p>
+                    </form>
+
+                    <h4 class="hm-actions-subhead" data-i18n="hm_actions_recent_title">Actuaciones registradas en esta zona</h4>
+                    <ul id="hm-detail-actions-list" class="hm-actions-list"></ul>
+                  </div>
+                </details>
+
+                <p class="hm-privacy-note" data-i18n="hm_privacy_note">Vista agregada: no muestra nombres ni expedientes individuales.</p>
+              </div>
+            </aside>
+          </div>
+
+          <div id="teacher-hotspot-bars" class="hotspot-bars hm-text-summary sr-only"></div>
+        </section>
+
+        <details class="hm-tea-drawer">
+          <summary class="hm-tea-summary" data-i18n="tp_tea_title">Pauta rápida de intervención TEA</summary>
+          <p class="hm-tea-body" data-i18n="tp_tea_body">1. No exponer al alumno frente al grupo · 2. Facilitar regulación en el Rincón de Calma antes de preguntar · 3. Reforzar vigilancia en Patio y Pasillos.</p>
+        </details>
+
+        <div id="teacher-zone-filter-bar" class="hm-active-filter hidden" hidden>
+          <span id="teacher-zone-filter-label"></span>
+          <button type="button" id="btn-teacher-clear-zone-filter" class="btn btn-ghost" data-i18n="hm_btn_clear_zone_filter">Ver todas las zonas</button>
         </div>
 
-        <div class="soft-box" style="background: var(--primary-t);">
-          <strong data-i18n="tp_tea_title">Pauta rápida de intervención TEA:</strong>
-          <span data-i18n="tp_tea_body">1. No exponer al alumno frente al grupo · 2. Facilitar regulación en el Rincón de Calma antes de preguntar · 3. Reforzar vigilancia en Patio y Pasillos.</span>
-        </div>
-
-        <div class="teacher-filters" role="group" aria-labelledby="title-teacher-panel">
-          <button type="button" class="chip-btn" data-teacher-filter="todos" aria-pressed="true" data-i18n="tp_filter_all">Todos</button>
-          <button type="button" class="chip-btn" data-teacher-filter="pendiente" aria-pressed="false" data-i18n="tp_filter_pending">Pendientes</button>
-          <button type="button" class="chip-btn" data-teacher-filter="seguimiento" aria-pressed="false" data-i18n="tp_filter_tracking">En seguimiento</button>
-          <button type="button" class="chip-btn" data-teacher-filter="resuelto" aria-pressed="false" data-i18n="tp_filter_resolved">Resueltos</button>
-        </div>
-
-        <div id="teacher-inbox-list" class="teacher-inbox-list" aria-live="polite"></div>
+        <div id="teacher-inbox-list" class="teacher-inbox-list" aria-live="polite" hidden></div>
       </div>
 
       <div class="nav-actions">

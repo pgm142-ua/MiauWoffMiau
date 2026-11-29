@@ -626,3 +626,420 @@
 .still .story-confirm-btn:hover {
   transform: none !important;
 }
+
+/* ==========================================================================
+   HEATMAP ACCESSIBILITY: Contraste AAA, Lectura fácil, Motor y Sin movimiento
+   ========================================================================== */
+
+/* Alto contraste AAA (#000000 / #0D0D0D / #FFFFFF / #FFD400) */
+.contrast .hm-text-summary,
+.contrast .hm-kpi-card,
+.contrast .hm-view-switch,
+.contrast .hm-layer-switch,
+.contrast .hm-metric-switch,
+.contrast .hm-filters,
+.contrast .hm-select,
+.contrast .hm-legend-item,
+.contrast .hm-iso-panel,
+.contrast .hm-map-toolbar button,
+.contrast .hm-zoom-level,
+.contrast .hm-zone-btn,
+.contrast .hm-bars-panel,
+.contrast .hm-bar-btn,
+.contrast .hm-level-pill,
+.contrast .hm-temporal-panel,
+.contrast .hm-temporal-grid,
+.contrast .hm-temp-cell,
+.contrast .hm-detail-panel,
+.contrast .hm-detail-close,
+.contrast .hm-detail-stat,
+.contrast .hm-zero-notice,
+.contrast .hm-privacy-note,
+.contrast .hm-action-feedback,
+.contrast .hm-action-item,
+.contrast .hm-active-filter button {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.contrast .hm-view-switch button,
+.contrast .hm-layer-switch button,
+.contrast .hm-metric-switch button {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border: 2px solid transparent !important;
+}
+
+.contrast .hm-temporal-table th,
+.contrast .hm-temporal-table td {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+
+.contrast .hm-text-summary,
+.contrast .hm-privacy-note,
+.contrast .hm-action-item {
+  border-inline-start: 6px solid #FFD400 !important;
+}
+
+.contrast .hm-subtitle,
+.contrast .hm-kpi-label,
+.contrast .hm-kpi-sub,
+.contrast .hm-scale-note,
+.contrast .hm-bar-meta,
+.contrast .hm-temporal-summary,
+.contrast .hm-detail-stat dt,
+.contrast .hm-detail-stat dd,
+.contrast .hm-actions-subhead {
+  color: #FFFFFF !important;
+}
+
+.contrast .hm-iso-viewport {
+  background: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.contrast .hm-iso-ground,
+.contrast .hm-iso-path,
+.contrast .hm-iso-court,
+.contrast .hm-iso-street,
+.contrast .hm-iso-sidewalk,
+.contrast .hm-iso-fence-wall,
+.contrast .hm-iso-wc-floor,
+.contrast .hm-iso-entry-carpet {
+  fill: #0A0A0A !important;
+  stroke: #FFFFFF !important;
+}
+
+.contrast .hm-iso-ground-edge-left,
+.contrast .hm-iso-ground-edge-right,
+.contrast .hm-roof-back,
+.contrast .hm-iso-portico-roof,
+.contrast .hm-iso-pillar-left,
+.contrast .hm-iso-pillar-right,
+.contrast .hm-iso-pillar-top,
+.contrast .hm-hall-cornice {
+  fill: #1A1A1A !important;
+  stroke: #FFFFFF !important;
+}
+
+.contrast .hm-iso-court-line,
+.contrast .hm-iso-court-circle,
+.contrast .hm-iso-street-line,
+.contrast .hm-iso-fence-rail,
+.contrast .hm-iso-hoop-pole,
+.contrast .hm-iso-portico-post,
+.contrast .hm-iso-gate-arch,
+.contrast .hm-iso-bikerack,
+.contrast .hm-iso-flagpole,
+.contrast .hm-iso-tree-trunk,
+.contrast .hm-hall-tile-line,
+.contrast .hm-iso-detail {
+  stroke: #FFFFFF !important;
+}
+
+.contrast .hm-iso-crosswalk,
+.contrast .hm-iso-hoop-board,
+.contrast .hm-iso-clock-face,
+.contrast .hm-iso-plate-icon {
+  fill: #FFFFFF !important;
+  stroke: #000000 !important;
+}
+
+.contrast .hm-iso-clock-hand {
+  stroke: #000000 !important;
+}
+
+.contrast .hm-iso-calm-marker,
+.contrast .hm-iso-tree-canopy,
+.contrast .hm-iso-tree-canopy-shade,
+.contrast .hm-iso-tree-canopy-light,
+.contrast .hm-iso-bench,
+.contrast .hm-iso-bench-side,
+.contrast .hm-iso-window,
+.contrast .hm-iso-door,
+.contrast .hm-iso-locker-front,
+.contrast .hm-iso-locker-side,
+.contrast .hm-iso-locker-top,
+.contrast .hm-iso-wc-stall,
+.contrast .hm-iso-wc-stall-top,
+.contrast .hm-iso-table-top,
+.contrast .hm-iso-table-side,
+.contrast .hm-iso-counter-top,
+.contrast .hm-iso-counter-side,
+.contrast .hm-iso-awning-a,
+.contrast .hm-iso-awning-b,
+.contrast .hm-iso-monitor,
+.contrast .hm-iso-phone-body,
+.contrast .hm-iso-phone-screen,
+.contrast .hm-iso-hopscotch,
+.contrast .hm-iso-gate-leaf {
+  fill: #141414 !important;
+  stroke: #FFD400 !important;
+}
+
+.contrast .hm-iso-wifi-arc,
+.contrast .hm-iso-hoop-rim {
+  stroke: #FFD400 !important;
+}
+
+.contrast .hm-iso-flag,
+.contrast .hm-iso-chat-dot,
+.contrast .hm-iso-chat-dot-alt,
+.contrast .hm-heat-beacon-top,
+.contrast .hm-heat-beacon-left,
+.contrast .hm-heat-beacon-right {
+  fill: #FFD400 !important;
+  stroke: #000000 !important;
+}
+
+.contrast .hm-iso-micro-sign {
+  fill: #FFD400 !important;
+}
+
+.contrast .hm-zone-footprint {
+  fill: transparent !important;
+  stroke: #FFFFFF !important;
+}
+
+.contrast .hm-iso-building:focus-visible .hm-zone-footprint,
+.contrast .hm-iso-building.is-selected .hm-zone-footprint,
+.contrast .hm-iso-building.is-critical .hm-zone-footprint {
+  stroke: #FFD400 !important;
+  stroke-width: 4 !important;
+}
+
+.contrast .hm-iso-building.is-none .hm-face-top,
+.contrast .hm-iso-building.is-none .hm-face-left,
+.contrast .hm-iso-building.is-none .hm-face-right {
+  fill: #0D0D0D !important;
+  stroke: #FFFFFF !important;
+  stroke-dasharray: 4 3;
+}
+
+.contrast .hm-iso-building.is-low .hm-face-top,
+.contrast .hm-iso-building.is-medium .hm-face-top,
+.contrast .hm-iso-building.is-high .hm-face-top {
+  fill: #1A1A1A !important;
+  stroke: #FFFFFF !important;
+  stroke-width: 2.2 !important;
+}
+
+.contrast .hm-iso-building.is-low .hm-face-left,
+.contrast .hm-iso-building.is-medium .hm-face-left,
+.contrast .hm-iso-building.is-high .hm-face-left {
+  fill: #121212 !important;
+  stroke: #FFFFFF !important;
+  stroke-width: 2.2 !important;
+}
+
+.contrast .hm-iso-building.is-low .hm-face-right,
+.contrast .hm-iso-building.is-medium .hm-face-right,
+.contrast .hm-iso-building.is-high .hm-face-right {
+  fill: #080808 !important;
+  stroke: #FFFFFF !important;
+  stroke-width: 2.2 !important;
+}
+
+.contrast .hm-iso-building.is-critical .hm-face-top {
+  fill: #2B2400 !important;
+  stroke: #FFD400 !important;
+  stroke-width: 3 !important;
+}
+
+.contrast .hm-iso-building.is-critical .hm-face-left {
+  fill: #1F1A00 !important;
+  stroke: #FFD400 !important;
+  stroke-width: 3 !important;
+}
+
+.contrast .hm-iso-building.is-critical .hm-face-right {
+  fill: #141100 !important;
+  stroke: #FFD400 !important;
+  stroke-width: 3 !important;
+}
+
+.contrast .hm-iso-building.is-selected .hm-face-top,
+.contrast .hm-iso-building.is-selected .hm-face-left,
+.contrast .hm-iso-building.is-selected .hm-face-right {
+  stroke: #FFD400 !important;
+  stroke-width: 3.5 !important;
+}
+
+.contrast .hm-building-label {
+  fill: #FFFFFF !important;
+}
+
+.contrast .hm-building-badge {
+  fill: #000000 !important;
+  stroke: #FFD400 !important;
+  stroke-width: 2 !important;
+}
+
+.contrast .hm-critical-ring {
+  stroke: #FFD400 !important;
+  stroke-width: 3 !important;
+}
+
+.contrast .hm-bar-track {
+  background: #141414 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.contrast .hm-bar-fill {
+  background: #FFD400 !important;
+}
+
+.contrast .hm-bar-fill.is-none {
+  background: #FFFFFF !important;
+}
+
+.contrast .hm-view-switch button[aria-pressed="true"],
+.contrast .hm-layer-switch button[aria-pressed="true"],
+.contrast .hm-metric-switch button[aria-pressed="true"],
+.contrast .hm-filter-inbox-btn,
+.contrast .hm-active-filter,
+.contrast .hm-kpi-card.is-critical,
+.contrast .hm-legend-item.is-critical,
+.contrast .hm-legend-swatch.is-critical,
+.contrast .hm-level-pill.is-critical,
+.contrast .hm-zone-btn.is-critical,
+.contrast .hm-temp-cell.is-critical {
+  background: #FFD400 !important;
+  color: #000000 !important;
+  border: 2px solid #FFD400 !important;
+  box-shadow: none !important;
+}
+
+.contrast .hm-view-switch button[aria-pressed="true"] *,
+.contrast .hm-layer-switch button[aria-pressed="true"] *,
+.contrast .hm-metric-switch button[aria-pressed="true"] *,
+.contrast .hm-filter-inbox-btn *,
+.contrast .hm-active-filter *,
+.contrast .hm-kpi-card.is-critical *,
+.contrast .hm-legend-item.is-critical *,
+.contrast .hm-level-pill.is-critical *,
+.contrast .hm-zone-btn.is-critical *,
+.contrast .hm-temp-cell.is-critical * {
+  color: #000000 !important;
+}
+
+.contrast .hm-zone-btn[aria-pressed="true"],
+.contrast .hm-bar-btn[aria-pressed="true"],
+.contrast .hm-temp-cell[aria-pressed="true"] {
+  background: #141414 !important;
+  color: #FFFFFF !important;
+  border: 3px solid #FFD400 !important;
+  box-shadow: none !important;
+}
+
+/* Lectura fácil */
+.easy .hm-kpi-card,
+.easy .hm-detail-panel,
+.easy .hm-scale-note,
+.easy .hm-privacy-note,
+.easy .hm-text-summary,
+.easy .hm-zero-notice,
+.easy .hm-temporal-summary {
+  line-height: 1.75;
+}
+
+.easy .hm-kpi-card {
+  padding: 18px 20px;
+  gap: 8px;
+}
+
+.easy .hm-detail-panel {
+  padding: 22px;
+  gap: 18px;
+}
+
+.easy .hm-scale-note,
+.easy .hm-privacy-note {
+  padding: 14px 16px;
+}
+
+/* Modo motor: objetivos táctiles >= 48px */
+.motor .hm-zone-btn,
+.motor .hm-temp-cell,
+.motor .hm-bar-btn,
+.motor .hm-map-toolbar button,
+.motor .hm-view-switch button,
+.motor .hm-layer-switch button,
+.motor .hm-metric-switch button,
+.motor .hm-detail-close,
+.motor .hm-filter-inbox-btn,
+.motor .hm-select {
+  min-height: 48px;
+}
+
+.motor .hm-map-toolbar button,
+.motor .hm-detail-close {
+  min-width: 48px;
+}
+
+/* Sin movimiento (TEA) */
+.still .hm-iso-building,
+.still .hm-iso-building *,
+.still .hm-bar-fill,
+.still .hm-critical-ring,
+.still .hm-zone-btn,
+.still .hm-temp-cell {
+  transition: none !important;
+  animation: none !important;
+}
+
+
+/* Contraste AAA + motor para mejoras prácticas del panel docente */
+.contrast .hm-critical-banner {
+  background: #FFD400 !important;
+  color: #000000 !important;
+  border: 3px solid #FFFFFF !important;
+}
+
+.contrast .hm-critical-banner *,
+.contrast .hm-critical-focus-btn {
+  color: #000000 !important;
+}
+
+.contrast .hm-critical-focus-btn {
+  background: #FFFFFF !important;
+  border: 2px solid #000000 !important;
+}
+
+.contrast .hm-quick-period,
+.contrast .hm-filters-drawer,
+.contrast .hm-action-drawer,
+.contrast .hm-tea-drawer,
+.contrast .hm-alarm-card,
+.contrast .hm-alarm-empty,
+.contrast .hm-alarm-status,
+.contrast .hm-alarm-internal-note,
+.contrast .hm-alarm-tea-tip,
+.contrast .teacher-search-input {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.contrast .hm-alarm-card.is-critical {
+  border: 3px solid #FFD400 !important;
+}
+
+.contrast .hm-quick-period button[aria-pressed="true"],
+.contrast .hm-active-filters-badge,
+.contrast .hm-alarm-zone-chip {
+  background: #FFD400 !important;
+  color: #000000 !important;
+  border-color: #FFD400 !important;
+}
+
+.motor .hm-alarm-btn,
+.motor .hm-quick-period button,
+.motor .hm-inbox-map-btn,
+.motor .hm-critical-focus-btn {
+  min-height: 48px;
+}
