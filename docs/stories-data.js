@@ -1,7 +1,7 @@
 // Archivo generado automáticamente por scripts/sync-stories-board.mjs
 // Fuente: docs/USER_STORIES.md — No editar manualmente.
 window.CONTIGO_STORIES_DATA = {
-  "generatedAt": "2026-11-28T12:06:30.312Z",
+  "generatedAt": "2026-11-29T10:43:23.861Z",
   "sourceFile": "docs/USER_STORIES.md",
   "epics": [
     {

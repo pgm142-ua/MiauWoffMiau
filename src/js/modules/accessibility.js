@@ -5,6 +5,7 @@
 
 import { $, all, on, show, visible } from '../core/dom.js';
 import { background, closeModal, go, openModal, visiblePage } from '../core/router.js';
+import { read, remove, save } from '../core/storage.js';
 import { abortGemini } from '../services/gemini.js';
 import { read, save } from '../core/storage.js';
 import { onLanguageChange, t } from '../services/i18n.js';
@@ -18,6 +19,8 @@ import {
 } from '../services/speech.js';
 
 const FONT_SIZES = [16, 19, 22];
+const PROFILE_KEY = 'accessibility';
+const DEVICE_STORAGE = { persistent: true };
 const ADAPTATION_TOGGLE_IDS = [
   'gear-high-contrast',
   'gear-easy-read',
@@ -26,6 +29,15 @@ const ADAPTATION_TOGGLE_IDS = [
   'gear-deaf-mode',
   'gear-mute-mode',
 ];
+const PROFILE_TOGGLE_IDS = [...ADAPTATION_TOGGLE_IDS, 'gear-voice-guide', 'gear-keyboard-menu'];
+const SUPPORT_TOGGLE_IDS = {
+  ciega: 'gear-high-contrast',
+  sorda: 'gear-deaf-mode',
+  muda: 'gear-mute-mode',
+  intelectual: 'gear-easy-read',
+  tea: 'gear-reduced-motion',
+  motora: 'gear-motor-friendly',
+};
 const BODY_CLASS_TOGGLES = [
   ['high-contrast', 'contrast'],
   ['easy-read', 'easy'],
@@ -80,7 +92,8 @@ function extractReadableText(section) {
     if (el.matches('.choice-card, .toggle-dis-card, .visual-card, .emotion-card')) {
       const title = el.querySelector('.choice-title, .check-title, .visual-title, .emotion-label')?.innerText;
       const desc = el.querySelector('.choice-desc, .check-desc, .visual-sub, .emotion-sub')?.innerText;
-      pushText([title, desc].filter(Boolean).join('. '));
+      const recommendation = el.querySelector('.choice-recommendation:not(.hidden)')?.innerText;
+      pushText([title, desc, recommendation].filter(Boolean).join('. '));
     } else {
       pushText(el.innerText);
     }
@@ -106,7 +119,7 @@ function syncListenButton() {
   btn.setAttribute('aria-label', tip);
 }
 
-export function applyPreferences() {
+function applyPreferences() {
   for (const [id, cls] of BODY_CLASS_TOGGLES) {
     document.body.classList.toggle(cls, Boolean($('gear-' + id)?.checked));
   }
@@ -209,6 +222,9 @@ export function initAccessibility() {
       return;
     }
     if (
+      !visible($('gear-modal')) &&
+      !visible($('api-modal')) &&
+      !visible($('safe-exit-screen')) &&
       $('gear-keyboard-menu')?.checked &&
       /^\d$/.test(e.key) &&
       !e.ctrlKey &&
@@ -221,26 +237,22 @@ export function initAccessibility() {
     }
   });
 
-  all('#gear-modal input, #gear-speech-rate').forEach((el) =>
-    el.addEventListener('change', applyPreferences)
+  [...PROFILE_TOGGLE_IDS, 'gear-speech-rate'].forEach((id) =>
+    $(id)?.addEventListener('change', updatePreferences)
   );
 
   all('.font-seg-btn').forEach((btn) =>
     btn.addEventListener('click', () => {
       fontLevel = Number(btn.dataset.fontLevel || 0);
-      applyPreferences();
+      updatePreferences();
       const sizeLabel = btn.querySelector('[data-i18n]')?.textContent || '';
       if (sizeLabel) message(t('a11y_font_toast', { size: sizeLabel }));
     })
   );
 
   on('btn-gear-reset', () => {
-    fontLevel = 0;
-    [...ADAPTATION_TOGGLE_IDS, 'gear-voice-guide'].forEach((id) => {
-      if ($(id)) $(id).checked = false;
-    });
-    if ($('gear-keyboard-menu')) $('gear-keyboard-menu').checked = true;
-    if ($('gear-speech-rate')) $('gear-speech-rate').value = '1';
+    remove(PROFILE_KEY, DEVICE_STORAGE);
+    loadPreferences(null);
     applyPreferences();
     message(t('gear_reset_toast'));
   });
@@ -273,10 +285,11 @@ export function initAccessibility() {
     say(t('s0_welcome_spoken'));
   });
 
-  on('btn-continue-from-dis', applyDisabilitySupport);
+  on('btn-continue-from-dis', finishAccessibilitySetup);
 
   onSpeechStateChange(syncListenButton);
   onLanguageChange(syncListenButton);
   syncListenButton();
+  loadPreferences(read(PROFILE_KEY, DEVICE_STORAGE));
   applyPreferences();
 }
