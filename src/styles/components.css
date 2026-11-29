@@ -772,29 +772,85 @@
 }
 
 .guided-scene {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 12px;
+  margin: 0;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-soft);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.guided-scene legend {
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 4px;
+  margin-bottom: 8px;
 }
 
 .guided-scene .report-actions {
   margin: 0;
-  flex-wrap: nowrap;
 }
 
-@media (max-width: 760px) {
-  .guided-scene {
-    grid-template-columns: 1fr;
-  }
+.contrast .guided-scene {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFFFFF !important;
+}
 
-  .guided-scene .report-actions {
-    flex-wrap: wrap;
-  }
+/* Acceso docente y tarjetas de prioridad crítica (WCAG AAA) */
+.teacher-auth-gate {
+  max-width: 520px;
+}
+
+.teacher-auth-gate h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.teacher-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.teacher-auth-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--danger-t, #FCEAE6);
+  border: 1.5px solid var(--danger, #9E2A1C);
+  color: #7A1A0E;
+  font-weight: 700;
+}
+
+.contrast .teacher-auth-error {
+  background: #0D0D0D !important;
+  color: #FFD400 !important;
+  border: 2px solid #FFD400 !important;
+}
+
+.record.report-card-critical {
+  border: 3px solid var(--danger, #9E2A1C);
+  border-inline-start-width: 6px;
+  background: var(--danger-t, #FCEAE6);
+}
+
+.report-priority-critical {
+  display: block;
+  color: #7A1A0E;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.contrast .record.report-card-critical {
+  background: #0D0D0D !important;
+  color: #FFFFFF !important;
+  border: 3px solid #FFD400 !important;
+  border-inline-start: 8px solid #FFD400 !important;
+}
+
+.contrast .report-priority-critical {
+  color: #FFD400 !important;
 }
 
 .chat-input-row {

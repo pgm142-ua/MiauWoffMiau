@@ -200,7 +200,7 @@
             </button>
             <button type="button" class="chip" data-go="safe-status">
               <span class="d" style="background:var(--sky-t)" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
-              <span>Consultar código SAFE</span>
+              <span data-i18n="home_chip_safe_status">Consultar código SAFE</span>
             </button>
           </nav>
 
@@ -224,17 +224,19 @@
     </section>
 
     <section id="screen-safe-status" class="card step-section hidden" aria-labelledby="title-safe-status">
-      <div class="step-badge">Seguimiento privado</div>
-      <h1 id="title-safe-status">Consultar mi aviso</h1>
-      <p class="lead-text">Introduce el código SAFE recibido. No hace falta indicar tu nombre.</p>
+      <div class="step-badge" data-i18n="safe_badge">Seguimiento privado</div>
+      <h1 id="title-safe-status" data-i18n="safe_title">Consultar mi aviso</h1>
+      <p class="lead-text" data-i18n="safe_desc">Introduce el código SAFE recibido. No hace falta indicar tu nombre.</p>
       <form id="form-safe-status" class="quick-text-bar">
-        <label for="safe-status-code" class="sr-only">Código SAFE</label>
-        <input id="safe-status-code" class="form-control" type="text" maxlength="12" autocomplete="off" placeholder="Ej. SAFE-342" />
-        <button type="submit" class="btn btn-primary">Consultar</button>
+        <label for="safe-status-code" class="sr-only" data-i18n="safe_code_label">Código SAFE</label>
+        <input id="safe-status-code" class="form-control" type="text" maxlength="12" autocomplete="off" placeholder="Ej. SAFE-342" data-i18n-placeholder="safe_code_ph" />
+        <button type="submit" class="btn btn-primary" data-i18n="safe_btn_check">Consultar</button>
       </form>
       <div id="safe-status-result" class="info-banner hidden" role="status" aria-live="polite"></div>
       <div class="nav-actions">
-        <button type="button" class="btn btn-ghost" data-action="go-back">Volver</button>
+        <button type="button" class="btn btn-ghost" data-action="go-back">
+          <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
+        </button>
       </div>
     </section>
 
@@ -453,8 +455,8 @@
         </button>
         <button type="button" class="choice-card" data-action="choose-branch" data-value="ayuda-inmediata" data-key="4">
           <span class="choice-emoji" aria-hidden="true">🆘</span>
-          <span class="choice-title">4. Estoy mal y no sé por qué</span>
-          <span class="choice-desc">Pedir ayuda sin explicarlo</span>
+          <span class="choice-title" data-i18n="br_imm_title">4. Estoy mal y no sé por qué</span>
+          <span class="choice-desc" data-i18n="br_imm_desc">Pedir ayuda sin explicarlo</span>
         </button>
       </div>
 
@@ -505,13 +507,13 @@
         </button>
         <button type="button" class="visual-card fc" data-action="adapted-feeling" data-value="unknown" data-key="5">
           <span class="visual-art" aria-hidden="true">❓</span>
-          <span class="visual-title">5. No lo sé</span>
-          <span class="visual-sub">Solo sé que estoy mal</span>
+          <span class="visual-title" data-i18n="feel_5">5. No lo sé</span>
+          <span class="visual-sub" data-i18n="feel_5_sub">Solo sé que estoy mal</span>
         </button>
         <button type="button" class="visual-card fc" data-action="adapted-feeling" data-value="sensory" data-key="6">
           <span class="visual-art" aria-hidden="true">🔊</span>
-          <span class="visual-title">6. Demasiado ruido o luz</span>
-          <span class="visual-sub">Mi cuerpo está incómodo</span>
+          <span class="visual-title" data-i18n="feel_6">6. Demasiado ruido o luz</span>
+          <span class="visual-sub" data-i18n="feel_6_sub">Mi cuerpo está incómodo</span>
         </button>
       </div>
 
@@ -578,8 +580,8 @@
         </button>
         <button type="button" class="choice-card" data-action="adapted-cause" data-value="unknown" data-key="7">
           <span class="choice-emoji" aria-hidden="true">❓</span>
-          <span class="choice-title">7. No lo sé</span>
-          <span class="choice-desc">Enviar sin causa definida</span>
+          <span class="choice-title" data-i18n="c_unk">7. No lo sé</span>
+          <span class="choice-desc" data-i18n="c_unk_d">Enviar sin causa definida</span>
         </button>
       </div>
 
@@ -601,84 +603,86 @@
     </section>
 
     <section id="screen-guided-help" class="card step-section hidden" aria-labelledby="title-guided-help">
-      <div class="step-badge">Ayuda · Sin causa definida</div>
-      <h1 id="title-guided-help">¿Qué ha pasado?</h1>
-      <p class="lead-text">Puedes elegir varias respuestas. No hace falta saberlo todo.</p>
+      <div class="step-badge" data-i18n="gh_badge">Ayuda · Sin causa definida</div>
+      <h1 id="title-guided-help" data-i18n="gh_title">¿Qué ha pasado?</h1>
+      <p class="lead-text" data-i18n="gh_desc">Puedes elegir varias respuestas. No hace falta saberlo todo.</p>
 
       <div class="soft-box">
-        <strong class="form-label">¿Qué notas en tu cuerpo o entorno?</strong>
-        <div class="chip-grid" role="group" aria-label="Señales corporales y sensoriales">
-          <button type="button" class="chip-btn" data-guided-sensation="me-duele-tripa-cabeza" aria-pressed="false">Me duele la tripa o la cabeza</button>
-          <button type="button" class="chip-btn" data-guided-sensation="mucho-ruido-luz" aria-pressed="false">Hay mucho ruido o luz</button>
-          <button type="button" class="chip-btn" data-guided-sensation="quiero-esconderme" aria-pressed="false">Quiero esconderme o irme</button>
-          <button type="button" class="chip-btn" data-guided-sensation="corazon-fuerte" aria-pressed="false">Mi corazón late fuerte</button>
-          <button type="button" class="chip-btn" data-guided-sensation="no-me-salen-palabras" aria-pressed="false">No me salen las palabras</button>
-          <button type="button" class="chip-btn" data-guided-sensation="no-lo-se" aria-pressed="false">No lo sé</button>
+        <strong class="form-label" data-i18n="gh_body_title">¿Qué notas en tu cuerpo o entorno?</strong>
+        <div class="chip-grid" role="group" aria-label="Señales corporales y sensoriales" data-i18n-aria-label="gh_body_aria">
+          <button type="button" class="chip-btn" data-guided-sensation="me-duele-tripa-cabeza" aria-pressed="false" data-i18n="gh_sens_pain">Me duele la tripa o la cabeza</button>
+          <button type="button" class="chip-btn" data-guided-sensation="mucho-ruido-luz" aria-pressed="false" data-i18n="gh_sens_noise">Hay mucho ruido o luz</button>
+          <button type="button" class="chip-btn" data-guided-sensation="quiero-esconderme" aria-pressed="false" data-i18n="gh_sens_hide">Quiero esconderme o irme</button>
+          <button type="button" class="chip-btn" data-guided-sensation="corazon-fuerte" aria-pressed="false" data-i18n="gh_sens_heart">Mi corazón late fuerte</button>
+          <button type="button" class="chip-btn" data-guided-sensation="no-me-salen-palabras" aria-pressed="false" data-i18n="gh_sens_words">No me salen las palabras</button>
+          <button type="button" class="chip-btn" data-guided-sensation="no-lo-se" aria-pressed="false" data-i18n="gh_sens_unknown">No lo sé</button>
         </div>
       </div>
 
       <div class="soft-box">
-        <strong class="form-label">¿Cuándo empezó?</strong>
-        <div class="chip-grid" role="group" aria-label="Momento de la rutina">
-          <button type="button" class="chip-btn" data-guided-routine="entrada" aria-pressed="false">Entrada</button>
-          <button type="button" class="chip-btn" data-guided-routine="clase" aria-pressed="false">Clase</button>
-          <button type="button" class="chip-btn" data-guided-routine="recreo" aria-pressed="false">Recreo / Patio</button>
-          <button type="button" class="chip-btn" data-guided-routine="pasillo" aria-pressed="false">Pasillo / Baño</button>
-          <button type="button" class="chip-btn" data-guided-routine="comedor" aria-pressed="false">Comedor</button>
-          <button type="button" class="chip-btn" data-guided-routine="salida" aria-pressed="false">Salida</button>
-          <button type="button" class="chip-btn" data-guided-routine="no-lo-se" aria-pressed="false">No lo sé</button>
+        <strong class="form-label" data-i18n="gh_when_title">¿Cuándo empezó?</strong>
+        <div class="chip-grid" role="group" aria-label="Momento de la rutina" data-i18n-aria-label="gh_when_aria">
+          <button type="button" class="chip-btn" data-guided-routine="entrada" aria-pressed="false" data-i18n="gh_rot_entrada">Entrada</button>
+          <button type="button" class="chip-btn" data-guided-routine="clase" aria-pressed="false" data-i18n="gh_rot_clase">Clase</button>
+          <button type="button" class="chip-btn" data-guided-routine="recreo" aria-pressed="false" data-i18n="gh_rot_recreo">Recreo / Patio</button>
+          <button type="button" class="chip-btn" data-guided-routine="pasillo" aria-pressed="false" data-i18n="gh_rot_pasillo">Pasillo / Baño</button>
+          <button type="button" class="chip-btn" data-guided-routine="comedor" aria-pressed="false" data-i18n="gh_rot_comedor">Comedor</button>
+          <button type="button" class="chip-btn" data-guided-routine="salida" aria-pressed="false" data-i18n="gh_rot_salida">Salida</button>
+          <button type="button" class="chip-btn" data-guided-routine="no-lo-se" aria-pressed="false" data-i18n="gh_rot_unknown">No lo sé</button>
         </div>
       </div>
 
-      <div class="soft-box" role="group" aria-label="Escenas que pueden haber ocurrido">
-        <strong class="form-label">Responde solo si puedes</strong>
+      <div class="soft-box" role="group" aria-label="Escenas que pueden haber ocurrido" data-i18n-aria-label="gh_scenes_aria">
+        <strong class="form-label" data-i18n="gh_scenes_title">Responde solo si puedes</strong>
         <div class="guided-scenes">
-          <div class="guided-scene" data-guided-scene="burlas-risas">
-            <span>¿Te han reído o hecho burlas?</span>
+          <fieldset class="guided-scene" data-guided-scene="burlas-risas">
+            <legend data-i18n="gh_scene_burlas">¿Te han reído o hecho burlas?</legend>
             <div class="report-actions">
-              <button type="button" class="chip-btn" data-guided-answer="si">Sí</button>
-              <button type="button" class="chip-btn" data-guided-answer="no">No</button>
-              <button type="button" class="chip-btn" data-guided-answer="no-lo-se">No lo sé</button>
+              <button type="button" class="chip-btn" data-guided-answer="si" aria-pressed="false" data-i18n="gh_ans_yes">Sí</button>
+              <button type="button" class="chip-btn" data-guided-answer="no" aria-pressed="false" data-i18n="gh_ans_no">No</button>
+              <button type="button" class="chip-btn" data-guided-answer="no-lo-se" aria-pressed="false" data-i18n="gh_ans_unknown">No lo sé</button>
             </div>
-          </div>
-          <div class="guided-scene" data-guided-scene="exclusion">
-            <span>¿Te dejaron solo/a o no te dejaron jugar?</span>
+          </fieldset>
+          <fieldset class="guided-scene" data-guided-scene="exclusion">
+            <legend data-i18n="gh_scene_exclusion">¿Te dejaron solo/a o no te dejaron jugar?</legend>
             <div class="report-actions">
-              <button type="button" class="chip-btn" data-guided-answer="si">Sí</button>
-              <button type="button" class="chip-btn" data-guided-answer="no">No</button>
-              <button type="button" class="chip-btn" data-guided-answer="no-lo-se">No lo sé</button>
+              <button type="button" class="chip-btn" data-guided-answer="si" aria-pressed="false" data-i18n="gh_ans_yes">Sí</button>
+              <button type="button" class="chip-btn" data-guided-answer="no" aria-pressed="false" data-i18n="gh_ans_no">No</button>
+              <button type="button" class="chip-btn" data-guided-answer="no-lo-se" aria-pressed="false" data-i18n="gh_ans_unknown">No lo sé</button>
             </div>
-          </div>
-          <div class="guided-scene" data-guided-scene="agresion-cosas">
-            <span>¿Hubo empujones o rompieron tus cosas?</span>
+          </fieldset>
+          <fieldset class="guided-scene" data-guided-scene="agresion-cosas">
+            <legend data-i18n="gh_scene_agresion">¿Hubo empujones o rompieron tus cosas?</legend>
             <div class="report-actions">
-              <button type="button" class="chip-btn" data-guided-answer="si">Sí</button>
-              <button type="button" class="chip-btn" data-guided-answer="no">No</button>
-              <button type="button" class="chip-btn" data-guided-answer="no-lo-se">No lo sé</button>
+              <button type="button" class="chip-btn" data-guided-answer="si" aria-pressed="false" data-i18n="gh_ans_yes">Sí</button>
+              <button type="button" class="chip-btn" data-guided-answer="no" aria-pressed="false" data-i18n="gh_ans_no">No</button>
+              <button type="button" class="chip-btn" data-guided-answer="no-lo-se" aria-pressed="false" data-i18n="gh_ans_unknown">No lo sé</button>
             </div>
-          </div>
-          <div class="guided-scene" data-guided-scene="ruido-gente">
-            <span>¿Había demasiado ruido o mucha gente?</span>
+          </fieldset>
+          <fieldset class="guided-scene" data-guided-scene="ruido-gente">
+            <legend data-i18n="gh_scene_ruido">¿Había demasiado ruido o mucha gente?</legend>
             <div class="report-actions">
-              <button type="button" class="chip-btn" data-guided-answer="si">Sí</button>
-              <button type="button" class="chip-btn" data-guided-answer="no">No</button>
-              <button type="button" class="chip-btn" data-guided-answer="no-lo-se">No lo sé</button>
+              <button type="button" class="chip-btn" data-guided-answer="si" aria-pressed="false" data-i18n="gh_ans_yes">Sí</button>
+              <button type="button" class="chip-btn" data-guided-answer="no" aria-pressed="false" data-i18n="gh_ans_no">No</button>
+              <button type="button" class="chip-btn" data-guided-answer="no-lo-se" aria-pressed="false" data-i18n="gh_ans_unknown">No lo sé</button>
             </div>
-          </div>
-          <div class="guided-scene" data-guided-scene="movil-mensajes">
-            <span>¿Pasó por el móvil o mensajes?</span>
+          </fieldset>
+          <fieldset class="guided-scene" data-guided-scene="movil-mensajes">
+            <legend data-i18n="gh_scene_movil">¿Pasó por el móvil o mensajes?</legend>
             <div class="report-actions">
-              <button type="button" class="chip-btn" data-guided-answer="si">Sí</button>
-              <button type="button" class="chip-btn" data-guided-answer="no">No</button>
-              <button type="button" class="chip-btn" data-guided-answer="no-lo-se">No lo sé</button>
+              <button type="button" class="chip-btn" data-guided-answer="si" aria-pressed="false" data-i18n="gh_ans_yes">Sí</button>
+              <button type="button" class="chip-btn" data-guided-answer="no" aria-pressed="false" data-i18n="gh_ans_no">No</button>
+              <button type="button" class="chip-btn" data-guided-answer="no-lo-se" aria-pressed="false" data-i18n="gh_ans_unknown">No lo sé</button>
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
 
       <div class="nav-actions">
-        <button type="button" class="btn btn-ghost" data-action="go-back">Volver</button>
-        <button type="button" id="btn-send-guided-help" class="btn btn-primary">Enviar ayuda sin causa definida</button>
+        <button type="button" class="btn btn-ghost" data-action="go-back">
+          <svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> <span data-i18n="back">Volver</span>
+        </button>
+        <button type="button" id="btn-send-guided-help" class="btn btn-primary" data-i18n="gh_btn_send">Enviar ayuda sin causa definida</button>
       </div>
     </section>
 
@@ -738,7 +742,7 @@
         </button>
       </div>
 
-      <div id="adapted-sent-confirm" class="info-banner hidden" role="status">
+      <div id="adapted-sent-confirm" class="info-banner hidden" role="status" aria-live="polite">
         <strong style="font-size: 1.25rem;">
           <svg class="i" aria-hidden="true"><use href="#i-check"/></svg> <span data-i18n="ad3_sent_prefix">Enviado al profesor. Código:</span> <span id="adapted-safe-code">SAFE-108</span>
         </strong>
@@ -1296,7 +1300,7 @@
           <div id="urgent-help-alert" class="urgent-alert hidden" role="alert" data-i18n-html="q_urgent_alert">
             <strong>Importante:</strong> Si estás en peligro ahora mismo, acude a un adulto cercano o llama al <strong>112</strong> / <strong>900 018 018</strong>.
           </div>
-          <div id="q-safe-confirm" class="info-banner hidden" role="status"></div>
+          <div id="q-safe-confirm" class="info-banner hidden" role="status" aria-live="polite"></div>
         </fieldset>
 
         <div class="form-group">
@@ -1381,21 +1385,21 @@
             <input type="text" id="parent-note" class="form-control" placeholder="Ej. Lleva tres días sin querer salir al patio..." data-i18n-placeholder="par_note_ph" />
           </div>
           <div class="form-group">
-            <label for="parent-place" class="form-label">Lugar observado</label>
+            <label for="parent-place" class="form-label" data-i18n="par_place_label">Lugar observado</label>
             <select id="parent-place" class="form-control">
-              <option value="patio">Patio / Recreo</option>
-              <option value="hallways">Pasillos / Baños</option>
-              <option value="class">En clase</option>
-              <option value="digital">Móvil / Redes</option>
-              <option value="entrance">Entrada / Salida</option>
+              <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
+              <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
+              <option value="class" data-i18n="place_class">En clase</option>
+              <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
+              <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="parent-recipient" class="form-label">Destinatario</label>
+            <label for="parent-recipient" class="form-label" data-i18n="par_recipient_label">Destinatario</label>
             <select id="parent-recipient" class="form-control">
-              <option value="tutor">Tutor/a</option>
-              <option value="guidance">Orientación</option>
-              <option value="director">Dirección / Convivencia</option>
+              <option value="tutor" data-i18n="recipient_tutor">Tutor/a</option>
+              <option value="guidance" data-i18n="recipient_guidance">Orientación</option>
+              <option value="director" data-i18n="recipient_director">Dirección / Convivencia</option>
             </select>
           </div>
         </div>
@@ -1412,8 +1416,8 @@
           </div>
         </div>
       </form>
-      <div id="family-safe-confirm" class="info-banner hidden" role="status">
-        Aviso enviado. Código familiar: <strong id="last-family-safe-code"></strong>
+      <div id="family-safe-confirm" class="info-banner hidden" role="status" aria-live="polite">
+        <span data-i18n="par_safe_confirm_prefix">Aviso enviado. Código familiar:</span> <strong id="last-family-safe-code"></strong>
       </div>
     </section>
 
@@ -1554,13 +1558,13 @@
       </div>
       <div id="caa-sent-feedback" class="info-banner hidden" role="status"></div>
       <div class="form-group" style="max-width: 420px;">
-        <label for="caa-place" class="form-label">¿Dónde ocurre?</label>
+        <label for="caa-place" class="form-label" data-i18n="chat_anon_where">¿Dónde ocurre?</label>
         <select id="caa-place" class="form-control">
-          <option value="patio">Patio / Recreo</option>
-          <option value="hallways">Pasillos / Baños</option>
-          <option value="class">En clase</option>
-          <option value="digital">Móvil / Redes</option>
-          <option value="entrance">Entrada / Salida</option>
+          <option value="patio" data-i18n="place_patio">Patio / Recreo</option>
+          <option value="hallways" data-i18n="place_hallways">Pasillos / Baños</option>
+          <option value="class" data-i18n="place_class">En clase</option>
+          <option value="digital" data-i18n="place_digital">Móvil / Redes</option>
+          <option value="entrance" data-i18n="place_entrance">Entrada / Salida</option>
         </select>
       </div>
 
@@ -1742,30 +1746,57 @@
           <div class="step-badge" data-i18n="tp_badge">Panel Docente y Orientación</div>
           <h1 id="title-teacher-panel" data-i18n="tp_title">Alertas Tempranas Recibidas</h1>
         </div>
-        <div class="report-actions">
+        <div id="teacher-panel-actions" class="report-actions hidden">
           <button type="button" id="btn-teacher-seed-demo" class="btn btn-soft" data-i18n="tp_btn_demo">Añadir ejemplo</button>
           <button type="button" id="btn-teacher-clear-resolved" class="btn btn-ghost" data-i18n="tp_btn_clear">Limpiar resueltos</button>
+          <button type="button" id="btn-teacher-logout" class="btn btn-ghost" data-i18n="tp_btn_logout">Cerrar sesión</button>
         </div>
       </div>
 
-      <div class="hotspot-box">
-        <h2 style="margin-top: 0;" data-i18n="tp_hotspot_title">Mapa de Puntos Calientes (Momentos No Estructurados)</h2>
-        <div id="teacher-hotspot-bars" class="hotspot-bars" style="font-weight: 700; color: var(--primary);"></div>
-      </div>
+      <section id="teacher-auth-gate" class="teacher-auth-gate soft-box" aria-labelledby="teacher-auth-title">
+        <h2 id="teacher-auth-title" data-i18n="tp_auth_title">Acceso para personal del centro</h2>
+        <p class="lead-text" data-i18n="tp_auth_desc">Introduce la clave de acceso del personal docente u orientación para ver y gestionar los avisos.</p>
+        <form id="form-teacher-auth" class="teacher-auth-form" novalidate>
+          <div class="form-group">
+            <label for="teacher-auth-token" class="form-label" data-i18n="tp_auth_label">Clave de acceso docente</label>
+            <input
+              type="password"
+              id="teacher-auth-token"
+              class="form-control"
+              autocomplete="current-password"
+              required
+              placeholder="Introduce la clave del centro"
+              data-i18n-placeholder="tp_auth_ph"
+              aria-describedby="teacher-auth-error"
+            />
+          </div>
+          <p id="teacher-auth-error" class="teacher-auth-error hidden" role="status" aria-live="polite"></p>
+          <div class="report-actions">
+            <button type="submit" id="btn-teacher-auth-submit" class="btn btn-primary" data-i18n="tp_auth_submit">Entrar al panel</button>
+          </div>
+        </form>
+      </section>
 
-      <div class="soft-box" style="background: var(--primary-t);">
-        <strong data-i18n="tp_tea_title">Pauta rápida de intervención TEA:</strong>
-        <span data-i18n="tp_tea_body">1. No exponer al alumno frente al grupo · 2. Facilitar regulación en el Rincón de Calma antes de preguntar · 3. Reforzar vigilancia en Patio y Pasillos.</span>
-      </div>
+      <div id="teacher-panel-content" class="hidden">
+        <div class="hotspot-box">
+          <h2 style="margin-top: 0;" data-i18n="tp_hotspot_title">Mapa de Puntos Calientes (Momentos No Estructurados)</h2>
+          <div id="teacher-hotspot-bars" class="hotspot-bars" style="font-weight: 700; color: var(--primary);"></div>
+        </div>
 
-      <div class="teacher-filters" role="group" aria-labelledby="title-teacher-panel">
-        <button type="button" class="chip-btn" data-teacher-filter="todos" aria-pressed="true" data-i18n="tp_filter_all">Todos</button>
-        <button type="button" class="chip-btn" data-teacher-filter="pendiente" aria-pressed="false" data-i18n="tp_filter_pending">Pendientes</button>
-        <button type="button" class="chip-btn" data-teacher-filter="seguimiento" aria-pressed="false" data-i18n="tp_filter_tracking">En seguimiento</button>
-        <button type="button" class="chip-btn" data-teacher-filter="resuelto" aria-pressed="false" data-i18n="tp_filter_resolved">Resueltos</button>
-      </div>
+        <div class="soft-box" style="background: var(--primary-t);">
+          <strong data-i18n="tp_tea_title">Pauta rápida de intervención TEA:</strong>
+          <span data-i18n="tp_tea_body">1. No exponer al alumno frente al grupo · 2. Facilitar regulación en el Rincón de Calma antes de preguntar · 3. Reforzar vigilancia en Patio y Pasillos.</span>
+        </div>
 
-      <div id="teacher-inbox-list" class="teacher-inbox-list" aria-live="polite"></div>
+        <div class="teacher-filters" role="group" aria-labelledby="title-teacher-panel">
+          <button type="button" class="chip-btn" data-teacher-filter="todos" aria-pressed="true" data-i18n="tp_filter_all">Todos</button>
+          <button type="button" class="chip-btn" data-teacher-filter="pendiente" aria-pressed="false" data-i18n="tp_filter_pending">Pendientes</button>
+          <button type="button" class="chip-btn" data-teacher-filter="seguimiento" aria-pressed="false" data-i18n="tp_filter_tracking">En seguimiento</button>
+          <button type="button" class="chip-btn" data-teacher-filter="resuelto" aria-pressed="false" data-i18n="tp_filter_resolved">Resueltos</button>
+        </div>
+
+        <div id="teacher-inbox-list" class="teacher-inbox-list" aria-live="polite"></div>
+      </div>
 
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost" data-action="go-back">
@@ -1878,7 +1909,7 @@
             <button type="button" id="btn-nav-parents" class="btn btn-soft">
               <svg class="i" aria-hidden="true"><use href="#i-phone"/></svg> <span data-i18n="gear_parents">Vista Padres</span>
             </button>
-            <button type="button" id="btn-api-settings" class="btn btn-soft" data-i18n="gear_api">API Gemini</button>
+            <button type="button" id="btn-api-settings" class="btn btn-soft hidden" data-i18n="gear_api">API Gemini</button>
           </div>
         </section>
       </div>
@@ -1890,48 +1921,16 @@
     </div>
   </dialog>
 
-  <!-- Modal API de Gemini -->
+  <!-- Modal estado IA (proxy seguro en servidor, sin clave en navegador) -->
   <dialog id="api-modal" class="modal-backdrop hidden" aria-labelledby="api-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="api-modal-title" data-i18n="api_title">Configurar IA Gemini (Opcional)</h2>
+        <h2 id="api-modal-title" data-i18n="api_title">Estado de IA Contigo</h2>
         <button type="button" id="btn-close-api-modal" class="modal-close" aria-label="Cerrar" data-i18n-aria-label="close">✕</button>
       </div>
-      <p data-i18n="api_desc">El chatbot ya funciona sin clave con respuestas empáticas locales. Si añades una clave API de Google Gemini, responderá con IA generativa.</p>
+      <p data-i18n="api_server_desc">La IA de Contigo funciona mediante un proxy seguro en el servidor (/api/chat y /api/daily-story). No hace falta introducir ninguna clave API en el navegador.</p>
 
-      <div class="form-group">
-        <label for="gemini-api-key" class="form-label" data-i18n="api_key_label">Clave API de Gemini</label>
-        <div class="input-with-btn">
-          <input type="password" id="gemini-api-key" class="form-control" placeholder="AIza..." autocomplete="off" />
-          <button type="button" id="btn-toggle-key-visibility" class="btn-mini" data-i18n="api_show">Mostrar</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="gemini-model-select" class="form-label" data-i18n="api_model_label">Modelo</label>
-        <select id="gemini-model-select" class="form-control">
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-          <option value="custom" data-i18n="api_model_other">Otro modelo</option>
-        </select>
-      </div>
-
-      <div id="custom-model-group" class="form-group hidden">
-        <label for="gemini-custom-model" class="form-label" data-i18n="api_custom_model_label">Nombre del modelo</label>
-        <input type="text" id="gemini-custom-model" class="form-control" placeholder="Ej. gemini-2.5-flash-lite" data-i18n-placeholder="api_custom_model_ph" />
-      </div>
-
-      <label class="gear-toggle" style="margin-top: 10px;">
-        <input type="checkbox" id="gemini-remember-key" />
-        <span data-i18n="api_remember_label">Recordar clave en esta pestaña</span>
-      </label>
-
-      <p id="api-test-result" class="soft-box hidden" role="status"></p>
-
-      <div class="modal-actions">
-        <button type="button" id="btn-clear-api-key" class="btn btn-ghost" data-i18n="api_clear">Quitar clave</button>
-        <button type="button" id="btn-test-api-key" class="btn btn-soft" data-i18n="api_test">Probar conexión</button>
-        <button type="button" id="btn-save-api-key" class="btn btn-primary" data-i18n="api_save">Guardar</button>
-      </div>
+      <p id="api-test-result" class="soft-box hidden" role="status" aria-live="polite"></p>
     </div>
   </dialog>
 

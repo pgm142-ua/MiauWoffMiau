@@ -17,10 +17,13 @@ const FLOW_STEPS = {
   'adapted-2': { current: 2, total: 3 },
   'adapted-3': { current: 3, total: 3 },
   'daily-story': { current: 2, total: 3 },
+  'guided-help': { current: 2, total: 3 },
+  'safe-status': { current: 1, total: 1 },
 };
 
 const NAV_TAB_MAP = {
   home: 'home',
+  'safe-status': 'home',
   caa: 'caa',
   diary: 'diary',
   calm: 'calm',
@@ -33,6 +36,7 @@ const NAV_TAB_MAP = {
   'adapted-2': 'talk',
   'adapted-3': 'talk',
   'daily-story': 'talk',
+  'guided-help': 'talk',
   'no-adapted': 'talk',
   questionnaire: 'talk',
   feedback: 'talk',

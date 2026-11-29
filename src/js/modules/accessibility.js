@@ -6,7 +6,6 @@
 import { $, all, on, show, visible } from '../core/dom.js';
 import { background, closeModal, go, openModal, visiblePage } from '../core/router.js';
 import { abortGemini } from '../services/gemini.js';
-import { read, save } from '../core/storage.js';
 import { onLanguageChange, t } from '../services/i18n.js';
 import {
   abortSpeechRecognition,
@@ -35,29 +34,6 @@ const BODY_CLASS_TOGGLES = [
 
 let fontLevel = 0;
 
-function persistPreferences() {
-  const preferences = {
-    fontLevel,
-    speechRate: $('gear-speech-rate')?.value || '1',
-    keyboardMenu: $('gear-keyboard-menu')?.checked ?? true,
-  };
-  ADAPTATION_TOGGLE_IDS.concat(['gear-voice-guide']).forEach((id) => {
-    if ($(id)) preferences[id] = $(id).checked;
-  });
-  save('preferences', preferences);
-}
-
-function restorePreferences() {
-  const preferences = read('preferences');
-  if (!preferences) return;
-  fontLevel = Number(preferences.fontLevel || 0);
-  if ($('gear-speech-rate')) $('gear-speech-rate').value = String(preferences.speechRate || '1');
-  if ($('gear-keyboard-menu')) $('gear-keyboard-menu').checked = preferences.keyboardMenu !== false;
-  Object.entries(preferences).forEach(([key, value]) => {
-    if (key.startsWith('gear-') && $(key)) $(key).checked = Boolean(value);
-  });
-}
-
 function extractReadableText(section) {
   if (!section) return '';
   const chunks = [];
@@ -67,7 +43,7 @@ function extractReadableText(section) {
   };
 
   const candidates = section.querySelectorAll(
-    'h1, .lead, .lead-text, .calma-bubble, .soft-note, #adapted-summary-box, .info-banner, .urgent-alert, .choice-card, .toggle-dis-card, .visual-card, .emotion-card, .question-block legend, #chat-messages .bubble, .record, #full-explanation-panel .soft-box'
+    'h1, h2, .lead, .lead-text, .calma-bubble, .soft-note, .soft-box, #adapted-summary-box, .info-banner, .urgent-alert, .choice-card, .toggle-dis-card, .visual-card, .emotion-card, legend, .guided-scene, #screen-safe-status label, #screen-safe-status button[type="submit"], #safe-status-result, #chat-messages .bubble, .record, #full-explanation-panel .soft-box'
   );
 
   for (const el of candidates) {
@@ -81,6 +57,12 @@ function extractReadableText(section) {
       const title = el.querySelector('.choice-title, .check-title, .visual-title, .emotion-label')?.innerText;
       const desc = el.querySelector('.choice-desc, .check-desc, .visual-sub, .emotion-sub')?.innerText;
       pushText([title, desc].filter(Boolean).join('. '));
+    } else if (el.matches('.soft-box') && el.querySelector('.guided-scene, fieldset, form')) {
+      const heading = el.querySelector(':scope > .form-label, :scope > h2, :scope > strong')?.innerText;
+      pushText(heading);
+    } else if (el.matches('.guided-scene')) {
+      const q = el.querySelector('legend')?.innerText;
+      pushText(q);
     } else {
       pushText(el.innerText);
     }
@@ -134,7 +116,6 @@ export function applyPreferences() {
     countBadge.textContent = String(activeCount);
   }
   show('a11y-active-count', activeCount > 0);
-  persistPreferences();
 }
 
 export function applyDisabilitySupport() {
@@ -156,16 +137,7 @@ export function applyDisabilitySupport() {
   });
 
   applyPreferences();
-  const mute = $('gear-mute-mode')?.checked;
-  const cognitive = $('gear-easy-read')?.checked;
-  const tea = $('gear-reduced-motion')?.checked;
-  if (mute) {
-    go('caa');
-  } else if (cognitive || tea) {
-    go('adapted-1');
-  } else {
-    go('1-role');
-  }
+  go('1-role');
 }
 
 export function quickExit() {
@@ -185,7 +157,6 @@ export function quickExit() {
 }
 
 export function initAccessibility() {
-  restorePreferences();
   on('btn-safe-exit', quickExit);
   on('return-from-safe-exit', () => {
     const safeExit = $('safe-exit-screen');
