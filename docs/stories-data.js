@@ -1,7 +1,7 @@
 // Archivo generado automáticamente por scripts/sync-stories-board.mjs
 // Fuente: docs/USER_STORIES.md — No editar manualmente.
 window.CONTIGO_STORIES_DATA = {
-  "generatedAt": "2026-11-29T10:43:23.861Z",
+  "generatedAt": "2026-11-29T11:08:54.363Z",
   "sourceFile": "docs/USER_STORIES.md",
   "epics": [
     {
@@ -49,8 +49,8 @@ window.CONTIGO_STORIES_DATA = {
     {
       "id": "EP-06",
       "actor": "Profesores y Orientación",
-      "range": "US-PR-06 a US-PR-08",
-      "objective": "Convertir los avisos en prevención (Mapa de Puntos Calientes), pautas TEA y documentación oficial de convivencia.",
+      "range": "US-PR-06 a US-PR-08, US-PR-10",
+      "objective": "Convertir los avisos en prevención (Mapa de Puntos Calientes, Mapa de Calor Interactivo del Centro), pautas TEA y documentación oficial de convivencia.",
       "release": "R2 / R3"
     },
     {
@@ -670,6 +670,26 @@ window.CONTIGO_STORIES_DATA = {
       "acceptanceCriteria": [
         "1. Dado que selecciono un caso con estado En seguimiento o Resuelto, cuando pulso exportar informe oficial, entonces se genera un documento con fecha de entrada, lugar, tipología, cronología de actuaciones y medidas tomadas, omitiendo datos innecesarios y preservando el anonimato de testigos si corresponde.",
         "2. Dado que se realiza una exportación, cuando se descarga el informe, entonces queda registrada la acción en el log de auditoría del centro."
+      ]
+    },
+    {
+      "id": "US-PR-10",
+      "title": "Mapa de Calor Interactivo del Centro Educativo (plano isométrico, comparativa, matriz temporal y panel de actuaciones)",
+      "epicId": "EP-06",
+      "epicTitle": "Prevención en momentos no estructurados, pautas TEA y cumplimiento normativo",
+      "actorGroup": "Profesores y Orientación",
+      "actorPrefix": "US-PR",
+      "priority": "Should",
+      "release": "R2",
+      "status": "FINALIZADO",
+      "statusDetail": "plano isométrico SVG interactivo con pan/zoom/encuadre, comparativa de barras por 4 métricas, matriz temporal 7×5, capas, filtros, ficha de zona con registro de actuaciones, endpoint protegido api/heatmap.js, 7 idiomas/RTL, WCAG AAA/TEA y suite tests/us-pr-10-heatmap.test.mjs",
+      "assignee": "pgm142-ua",
+      "isAvailable": false,
+      "story": "Como profesor, tutor u orientador, quiero disponer de un mapa de calor visual e interactivo del centro educativo con plano isométrico por zonas, comparativa de barras por métrica, vista temporal (días × franjas), capas (incidencias, acoso/malestar, cobertura docente), ficha de zona y registro rápido de actuaciones, para tener una vista general inmediata del estado de las incidencias y priorizar la prevención sin exponer datos personales innecesarios.",
+      "acceptanceCriteria": [
+        "1. Dado que accedo autenticado a #screen-teacher-panel, cuando visualizo el mapa de calor, entonces dispongo de tres vistas sincronizadas —plano isométrico SVG interactivo del centro (pan, zoom, encuadre y actualización), comparativa de barras con selector de métrica (casos abiertos, incidencias registradas, gravedad alta y tiempo hasta primera atención) y matriz temporal (días de la semana × franjas horarias)— junto a 3 indicadores KPI generales y filtros por capa, período, gravedad, estado, responsable y escala (fija o relativa).",
+        "2. Dado que una zona tiene 0 incidencias en el período seleccionado o contiene al menos un caso de prioridad crítica, cuando se renderiza cualquier vista del mapa, entonces se distingue explícitamente «sin incidencias registradas en este período» (sin afirmar seguridad absoluta), se muestra señal visual y textual propia para casos críticos aunque el volumen sea 1, y nunca se depende solo del color (incluye color, número, icono y texto con soporte WCAG AAA, alto contraste, lectura fácil, modo motor, sin animaciones TEA y 7 idiomas/RTL).",
+        "3. Dado que selecciono una zona en el plano, en la barra accesible de zonas o en las gráficas, cuando se abre la ficha de zona, entonces veo el resumen agregado sin revelar identidades de menores, puedo registrar una actuación docente (con confirmación y resaltado visual en el mapa) y filtrar la bandeja de avisos directamente por esa zona."
       ]
     },
     {

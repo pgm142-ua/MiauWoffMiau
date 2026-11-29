@@ -3,6 +3,7 @@
  */
 
 import { $, all, node, on, put, show, stamp, submit, value } from '../core/dom.js';
+import { save } from '../core/storage.js';
 import {
   addNotice,
   clearResolvedReports,
@@ -22,8 +23,22 @@ import {
   translateRecipient,
 } from '../services/i18n.js';
 import { message } from '../services/speech.js';
+import { normalizePlaceId } from './heatmap-engine.js';
+import { focusZoneOnMap, initTeacherHeatmap, renderTeacherHeatmap } from './teacher-heatmap.js';
 
 const STAFF_TOKEN_KEY = 'contigo.staffToken';
+let zoneFilter = '';
+let searchQuery = '';
+let demoCycleIndex = 0;
+
+const DEMO_SCENARIOS = [
+  { place: 'patio', recipient: 'guidance', priority: 'normal', structuredHelp: true },
+  { place: 'hallways', recipient: 'tutor', priority: 'critica', structuredHelp: false },
+  { place: 'class', recipient: 'teacher', priority: 'normal', structuredHelp: false },
+  { place: 'canteen', recipient: 'guidance', priority: 'normal', structuredHelp: true },
+  { place: 'digital', recipient: 'director', priority: 'critica', structuredHelp: false },
+  { place: 'entrance', recipient: 'tutor', priority: 'normal', structuredHelp: false },
+];
 
 function getStaffToken() {
   return sessionStorage.getItem(STAFF_TOKEN_KEY) || '';
@@ -74,7 +89,30 @@ export function drawInbox() {
     btn.setAttribute('aria-pressed', String(btn.dataset.teacherFilter === uiState.filter))
   );
 
-  const rows = inbox.filter((item) => uiState.filter === 'todos' || item.status === uiState.filter);
+  const q = searchQuery.trim().toLowerCase();
+  const rows = inbox.filter((item) => {
+    const matchesStatus = uiState.filter === 'todos' || item.status === uiState.filter;
+    const matchesZone = !zoneFilter || normalizePlaceId(item.place) === zoneFilter;
+    if (!matchesStatus || !matchesZone) return false;
+    if (!q) return true;
+    const haystack = [
+      item.id,
+      item.textKey ? t(item.textKey) : item.text,
+      item.contextKey ? t(item.contextKey) : item.context,
+      translatePlace(item.place),
+      translateRecipient(item.recipient),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
+  show('teacher-zone-filter-bar', Boolean(zoneFilter));
+  if (zoneFilter) {
+    put('teacher-zone-filter-label', t('hm_active_zone_filter', { place: translatePlace(zoneFilter) }));
+  }
+
   if (!rows.length) {
     area.append(node('p', t('tp_empty')));
   }
@@ -122,6 +160,13 @@ export function drawInbox() {
       item.priority === 'critica' ? 'report-priority-critical' : ''
     );
 
+    const mapBtn = node('button', t('hm_btn_view_on_map'), 'btn btn-ghost hm-inbox-map-btn');
+    mapBtn.type = 'button';
+    mapBtn.addEventListener('click', () => focusZoneOnMap(item.place));
+
+    const cardFooter = node('div', '', 'hm-inbox-card-footer');
+    cardFooter.append(select, mapBtn);
+
     card.append(
       node(
         'strong',
@@ -134,25 +179,52 @@ export function drawInbox() {
       node('small', t('tp_item_meta', { place: placeLabel, sender: senderLabel })),
       node('p', bodyText),
       priorityEl,
-      select
+      cardFooter
     );
     area.append(card);
   }
 
-  const counts = new Map();
-  inbox.forEach((item) => {
-    const placeLabel = translatePlace(item.place || 'patio');
-    counts.set(placeLabel, (counts.get(placeLabel) || 0) + 1);
-  });
-
-  put(
-    'teacher-hotspot-bars',
-    [...counts].map(([place, count]) => t('tp_hotspot_entry', { place, count })).join('  |  ') ||
-      t('tp_hotspot_empty')
-  );
+  renderTeacherHeatmap(inbox, uiState.filter);
 }
 
 export function initTeacherPanel() {
+  initTeacherHeatmap({
+    onFilterZone: (zoneId) => {
+      zoneFilter = zoneId ? normalizePlaceId(zoneId) : '';
+      drawInbox();
+    },
+    onRefresh: async () => {
+      await syncServerReports();
+      drawInbox();
+      message(t('hm_refreshed_toast'));
+    },
+    onStatusChange: async (reportId, nextStatus) => {
+      await updateReportStatus(reportId, nextStatus, t('tp_status_updated_note'), getStaffToken());
+      drawInbox();
+      message(t('tp_status_updated_note'));
+    },
+    onAddInternalNote: async (reportId, noteText) => {
+      const target = inbox.find((item) => item.id === reportId);
+      if (target) {
+        target.internalNotes = Array.isArray(target.internalNotes) ? target.internalNotes : [];
+        target.internalNotes.push({ text: noteText.slice(0, 180), at: new Date().toISOString() });
+        save('panel', inbox);
+        drawInbox();
+        message(t('hm_note_saved_toast'));
+      }
+    },
+  });
+
+  $('teacher-search-input')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value || '';
+    drawInbox();
+  });
+
+  on('btn-teacher-clear-zone-filter', () => {
+    zoneFilter = '';
+    drawInbox();
+  });
+
   registerPageHook('teacher-panel', async () => {
     setAuthError('');
     drawInbox();
@@ -201,6 +273,7 @@ export function initTeacherPanel() {
   on('btn-teacher-logout', () => {
     sessionStorage.removeItem(STAFF_TOKEN_KEY);
     sessionStorage.removeItem('contigo.staffRole');
+    zoneFilter = '';
     if ($('teacher-auth-token')) $('teacher-auth-token').value = '';
     setAuthError('');
     drawInbox();
@@ -209,9 +282,13 @@ export function initTeacherPanel() {
   });
 
   on('btn-teacher-seed-demo', () => {
-    addNotice(t('tp_demo_notice'), 'patio', 'guidance', t('tp_demo_context'), {
+    const scenario = DEMO_SCENARIOS[demoCycleIndex % DEMO_SCENARIOS.length];
+    demoCycleIndex += 1;
+    addNotice(t('tp_demo_notice'), scenario.place, scenario.recipient, t('tp_demo_context'), {
       textKey: 'tp_demo_notice',
       contextKey: 'tp_demo_context',
+      priority: scenario.priority,
+      structuredHelp: scenario.structuredHelp,
     });
     drawInbox();
     message(t('tp_demo_toast'));

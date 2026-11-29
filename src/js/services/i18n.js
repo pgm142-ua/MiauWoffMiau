@@ -38,6 +38,8 @@ const PLACE_ALIASES = {
   'Entrada / Salida': 'place_entrance',
   digital: 'place_digital',
   'Móvil / Redes': 'place_digital',
+  canteen: 'place_canteen',
+  Comedor: 'place_canteen',
 };
 
 const FEELING_ALIASES = {
