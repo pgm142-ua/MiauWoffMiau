@@ -435,6 +435,7 @@ export default {
   fb_btn_restart: 'Zur Startseite',
   fb_meaning: '💛 Wie du dich heute fühlst: {emotion}',
   fb_summary: '📋 Zusammenfassung der Meldung an die Lehrkraft: {report}',
+  fb_safe_code: '🔐 Nachverfolgungscode deiner Meldung: {code}',
   fb_plan_body:
     '🛡️ Was die Schule tut: Deine Lehrkraft oder Beratung behält den Bereich ({place}) diskret im Blick, ohne dich vor der Klasse bloßzustellen.',
   fb_resources:

@@ -435,6 +435,7 @@ export default {
   fb_btn_restart: 'Back to start',
   fb_meaning: '💛 How you feel today: {emotion}',
   fb_summary: '📋 Summary of the alert sent to teacher: {report}',
+  fb_safe_code: '🔐 Your report tracking code: {code}',
   fb_plan_body:
     '🛡️ What the school will do: Your teacher or counselor will discreetly monitor the area ({place}) without exposing you in front of your classmates.',
   fb_resources:

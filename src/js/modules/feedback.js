@@ -28,6 +28,13 @@ function renderExplanation(button, speak = false) {
     .join(' · ');
 
   put('explanation-emotion-title', t('fb_plan_title'));
+  if (uiState.lastSafeCode) {
+    put('explanation-safe-code', t('fb_safe_code', { code: uiState.lastSafeCode }));
+    show('explanation-safe-code', true);
+  } else {
+    put('explanation-safe-code', '');
+    show('explanation-safe-code', false);
+  }
   put('explanation-emotion-meaning', t('fb_meaning', { emotion: label }));
   put('explanation-summary', t('fb_summary', { report: uiState.lastReport || fallbackReport }));
   put('explanation-plan', t('fb_plan_body', { place: translatePlace(state.place || 'patio') }));
@@ -48,12 +55,14 @@ export function selectFeedbackEmotion(card) {
 
 function reportText() {
   return [
+    'explanation-safe-code',
     'explanation-emotion-meaning',
     'explanation-summary',
     'explanation-plan',
     'explanation-resources',
   ]
-    .map((id) => $(id)?.textContent || '')
+    .map((id) => $(id)?.textContent?.trim() || '')
+    .filter(Boolean)
     .join('\n');
 }
 

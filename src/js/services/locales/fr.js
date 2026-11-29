@@ -435,6 +435,7 @@ export default {
   fb_btn_restart: 'Revenir à l’accueil',
   fb_meaning: '💛 Comment tu te sens aujourd’hui : {emotion}',
   fb_summary: '📋 Résumé de l’alerte envoyée au professeur : {report}',
+  fb_safe_code: '🔐 Code de suivi de votre alerte : {code}',
   fb_plan_body:
     '🛡️ Ce que fera l’école : Ton professeur ou conseiller surveillera la zone ({place}) discrètement sans t’exposer devant tes camarades.',
   fb_resources:

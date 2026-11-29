@@ -225,7 +225,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   2. **Dado** que decido dar el paso de pedir ayuda, **cuando** selecciono una o varias entradas de mi diario, **entonces** puedo adjuntarlas a un envío en `#screen-no-adapted` / `#screen-questionnaire` o exportarlas en PDF limpio sin revelar nada automáticamente sin mi permiso.
 
 ##### `US-ES-06` · Cierre emocional y plan de apoyo exportable sin enlaces docentes
-- **Prioridad:** `Should` | **Release:** `R1` | **Estado actual:** `Parcial` (`#screen-feedback`, `src/js/modules/feedback.js` genera plan y copia/PDF, pero expone el botón `Ver aviso en Panel Profe`) | **Asignado a:** Sin asignar
+- **Prioridad:** `Should` | **Release:** `R1` | **Estado actual:** `Implementado` (eliminado el enlace a Panel Profe de `#screen-feedback` y añadido el código `SAFE-XXX` visible y exportable al copiar/PDF en los 7 idiomas) | **Asignado a:** Aitor García Medina
 - **Historia:** Como **estudiante que acaba de enviar un aviso**, quiero expresar cómo me siento tras contarlo, obtener un plan discreto de actuación y copiar o imprimir mi resumen, para irme con sensación de control y respaldo.
 - **Criterios de aceptación:**
   1. **Dado** que llego a `#screen-feedback` tras enviar un aviso, **cuando** selecciono una de las 4 caras (`feliz`, `triste`, `enfadada`, `sorprendida`), **entonces** se despliega `#full-explanation-panel` con mi resumen, el plan discreto del centro y teléfonos/recursos de ayuda.

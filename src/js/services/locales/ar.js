@@ -435,6 +435,7 @@ export default {
   fb_btn_restart: 'العودة إلى البداية',
   fb_meaning: '💛 كيف تشعر اليوم: {emotion}',
   fb_summary: '📋 ملخّص التنبيه المرسل إلى المعلّم: {report}',
+  fb_safe_code: '🔐 رمز متابعة تنبيهك: {code}',
   fb_plan_body:
     '🛡️ ما الذي ستفعله المدرسة: سيراقب معلّمك أو المرشد المنطقة ({place}) بسرّية وهدوء دون كشفك أمام زملائك.',
   fb_resources:
