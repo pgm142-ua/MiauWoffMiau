@@ -15,7 +15,8 @@
   color: #FFFFFF !important;
 }
 
-.contrast *:focus-visible {
+.contrast *:focus-visible,
+.contrast .emotion-card:has(:focus-visible) {
   outline: 4px solid #FFD400 !important;
   outline-offset: 4px;
 }
@@ -79,6 +80,24 @@
 .contrast .question-block,
 .contrast .caa-builder-box,
 .contrast .urgent-alert,
+.contrast .chat-app,
+.contrast .chat-pane,
+.contrast .chat-head,
+.contrast .chat-composer,
+.contrast .chat-report,
+.contrast .chat-report-foot,
+.contrast .chat-menu,
+.contrast .chat-pill,
+.contrast .chat-icon-btn,
+.contrast .chat-field,
+.contrast .chat-slot,
+.contrast .chat-slot-option,
+.contrast .chat-safe-note,
+.contrast .chat-place-hint,
+.contrast .chat-privacy-chip,
+.contrast .chat-sos-banner,
+.contrast .chat-sos-tel,
+.contrast .chat-quick-prompts .quick-prompt-btn,
 .contrast .chat-messages,
 .contrast .gear-toggle,
 .contrast .pill-option,
@@ -98,11 +117,48 @@
 .contrast .hero-cta-secondary,
 .contrast .adult-pill,
 .contrast .quick-input-details,
-.contrast .font-seg-btn {
+.contrast .font-seg-btn,
+.contrast .story-entry-banner,
+.contrast .story-input-card,
+.contrast .story-loading,
+.contrast .story-support-box,
+.contrast .story-cause-card,
+.contrast .story-confirm-btn,
+.contrast .story-send-box,
+.contrast .story-alert-badge {
   background: #0D0D0D !important;
   color: #FFFFFF !important;
   border: 2px solid #FFFFFF !important;
   box-shadow: none !important;
+}
+
+.contrast .story-support-box {
+  border-inline-start: 6px solid #FFD400 !important;
+}
+
+.contrast .story-cause-icon {
+  background: #141414 !important;
+  color: #FFD400 !important;
+  border: 2px solid #FFD400 !important;
+}
+
+.contrast .story-entry-banner p,
+.contrast .story-cause-desc,
+.contrast .story-cause-header {
+  color: #FFFFFF !important;
+}
+
+.contrast .story-alert-badge--low,
+.contrast .story-alert-badge--medium {
+  background: #0D0D0D !important;
+  color: #FFD400 !important;
+  border: 2px solid #FFD400 !important;
+}
+
+.contrast .story-alert-badge--high {
+  background: #FFD400 !important;
+  color: #000000 !important;
+  border: 2px solid #FFD400 !important;
 }
 
 .contrast .modal-gear .modal-header,
@@ -129,9 +185,12 @@
 .contrast .chip-btn[aria-pressed="true"],
 .contrast .caa-tab.on,
 .contrast .caa-tab[aria-selected="true"],
-.contrast .caa-tab[aria-pressed="true"],
 .contrast .pill-option:has(:checked),
-.contrast .gear-toggle:has(:checked) {
+.contrast .gear-toggle:has(:checked),
+.contrast .story-dictate-bar [aria-pressed="true"],
+.contrast .story-confirm-btn.is-yes[aria-pressed="true"],
+.contrast .story-confirm-btn.is-no[aria-pressed="true"],
+.contrast .story-confirm-btn.is-unsure[aria-pressed="true"] {
   background: #FFD400 !important;
   color: #000000 !important;
   border: 2px solid #FFD400 !important;
@@ -156,9 +215,13 @@
 .contrast .chip-btn[aria-pressed="true"] *,
 .contrast .caa-tab.on *,
 .contrast .caa-tab[aria-selected="true"] *,
-.contrast .caa-tab[aria-pressed="true"] *,
 .contrast .pill-option:has(:checked) *,
-.contrast .gear-toggle:has(:checked) * {
+.contrast .gear-toggle:has(:checked) *,
+.contrast .story-dictate-bar [aria-pressed="true"] *,
+.contrast .story-confirm-btn.is-yes[aria-pressed="true"] *,
+.contrast .story-confirm-btn.is-no[aria-pressed="true"] *,
+.contrast .story-confirm-btn.is-unsure[aria-pressed="true"] *,
+.contrast .story-alert-badge--high * {
   color: #000000 !important;
 }
 
@@ -180,13 +243,15 @@
 .contrast .visual-card.sel,
 .contrast .visual-card[aria-pressed="true"],
 .contrast .emotion-card.sel,
-.contrast .emotion-card[aria-checked="true"],
+.contrast .emotion-card:has(:checked),
 .contrast .choice-card.sel,
 .contrast .choice-card.selected,
 .contrast .choice-card[aria-pressed="true"],
 .contrast .caa-tile.on,
 .contrast .caa-tile.sel,
-.contrast .caa-tile[aria-pressed="true"] {
+.contrast .caa-tile[aria-pressed="true"],
+.contrast .story-cause-card.selected,
+.contrast .story-cause-card[aria-pressed="true"] {
   background: #141414 !important;
   color: #FFFFFF !important;
   border: 3px solid #FFD400 !important;
@@ -229,12 +294,14 @@
 }
 
 .contrast .progress-track,
+.contrast .progress-track::-webkit-progress-bar,
 .contrast .dots i,
 .contrast .calm-prog i {
   background: #333333 !important;
 }
 
-.contrast .progress-fill,
+.contrast .progress-track::-webkit-progress-value,
+.contrast .progress-track::-moz-progress-bar,
 .contrast .dots i.on,
 .contrast .calm-prog i.on {
   background: #FFD400 !important;
@@ -268,6 +335,139 @@
   background: #FFD400 !important;
   color: #000000 !important;
   border-color: #FFD400 !important;
+}
+
+.contrast .bubble.thinking {
+  color: #E5E5E5 !important;
+  border-style: dashed !important;
+}
+
+.contrast .bubble.crisis {
+  background: #0D0D0D !important;
+  color: #FFD400 !important;
+  border: 3px solid #FFD400 !important;
+  border-inline-start: 8px solid #FFD400 !important;
+}
+
+.contrast .chat-who-name,
+.contrast .chat-who-status,
+.contrast .chat-report-head-desk h2,
+.contrast .chat-report-sub,
+.contrast .chat-progress-label,
+.contrast .chat-slot-lbl,
+.contrast .chat-slot-val,
+.contrast .chat-foot-note,
+.contrast .chat-report-handle,
+.contrast .chat-menu button,
+.contrast .chat-speak-btn {
+  color: #FFFFFF !important;
+}
+
+.contrast .chat-slot.is-done {
+  border: 3px solid #FFD400 !important;
+}
+
+.contrast .chat-slot-edit,
+.contrast .chat-dot-online {
+  color: #FFD400 !important;
+}
+
+.contrast .chat-dot-online {
+  background: #FFD400 !important;
+}
+
+.contrast .chat-slot.is-done .chat-slot-state,
+.contrast .chat-progress-bar,
+.contrast .chat-mic-btn,
+.contrast .chat-send-btn,
+.contrast .chat-btn-send:not(:disabled),
+.contrast .chat-slot-option[aria-pressed="true"],
+.contrast .chat-report.is-ready:not(.is-open) .chat-report-handle,
+.contrast .chat-mobile-toast {
+  background: #FFD400 !important;
+  color: #000000 !important;
+  border-color: #FFD400 !important;
+}
+
+.contrast .chat-slot.is-done .chat-slot-state *,
+.contrast .chat-mic-btn *,
+.contrast .chat-send-btn *,
+.contrast .chat-btn-send:not(:disabled) *,
+.contrast .chat-slot-option[aria-pressed="true"] *,
+.contrast .chat-report.is-ready:not(.is-open) .chat-report-handle * {
+  color: #000000 !important;
+}
+
+.contrast .chat-btn-send:disabled {
+  background: #222222 !important;
+  color: #E5E5E5 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.contrast .chat-report-handle::before {
+  background: #FFD400 !important;
+}
+
+.contrast .chat-report.is-ready:not(.is-open) .chat-report-handle::before {
+  background: #000000 !important;
+}
+
+.contrast .chat-handle-count {
+  background: #000000 !important;
+  color: #FFD400 !important;
+  border: 1.5px solid #FFD400 !important;
+}
+
+.contrast .chat-report.is-ready:not(.is-open) .chat-handle-count {
+  background: #000000 !important;
+  color: #FFD400 !important;
+  border-color: #000000 !important;
+}
+
+.contrast .chat-mobile-toast button {
+  background: #000000 !important;
+  color: #FFD400 !important;
+  border: 2px solid #000000 !important;
+}
+
+.contrast .chat-pill:focus-visible,
+.contrast .chat-icon-btn:focus-visible,
+.contrast .chat-menu button:focus-visible,
+.contrast .chat-sos-tel:focus-visible,
+.contrast .chat-sos-close:focus-visible,
+.contrast .chat-speak-btn:focus-visible,
+.contrast .chat-quick-prompts .quick-prompt-btn:focus-visible,
+.contrast .chat-mic-btn:focus-visible,
+.contrast .chat-send-btn:focus-visible,
+.contrast .chat-slot-edit:focus-visible,
+.contrast .chat-slot-option:focus-visible,
+.contrast .chat-slot-done-btn:focus-visible,
+.contrast .chat-btn-send:focus-visible,
+.contrast .chat-mobile-toast button:focus-visible {
+  outline: 3px solid #FFD400 !important;
+  outline-offset: 2px;
+}
+
+.contrast .chat-report-handle:focus-visible {
+  outline: 3px solid #FFD400 !important;
+  outline-offset: -3px;
+}
+
+.contrast .chat-report.is-ready:not(.is-open) .chat-report-handle:focus-visible {
+  outline: 3px solid #000000 !important;
+  outline-offset: -3px;
+}
+
+.contrast .chat-progress {
+  background: #333333 !important;
+}
+
+.contrast .chat-avatar,
+.contrast .chat-mini-avatar,
+.contrast .chat-slot-pic,
+.contrast .chat-sent-icon {
+  background: #141414 !important;
+  border: 2px solid #FFD400 !important;
 }
 
 .contrast .toast {
@@ -308,9 +508,38 @@
 .easy p,
 .easy .choice-desc,
 .easy .check-desc,
-.easy .lead-text {
-  line-height: 1.8;
+.easy .lead-text,
+.easy .story-support-box,
+.easy .story-cause-desc,
+.easy .bubble,
+.easy .chat-slot-val,
+.easy .chat-safe-note {
+  line-height: 1.85;
   letter-spacing: 0.03em;
+}
+
+.easy .story-support-box,
+.easy .story-cause-desc {
+  font-size: 1.12rem;
+}
+
+.easy .story-cause-header {
+  font-size: 1.18rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+.easy .story-results {
+  gap: 22px;
+}
+
+.easy .story-cause-list {
+  gap: 18px;
+}
+
+.easy .story-cause-card {
+  padding: 20px 22px;
+  gap: 14px;
 }
 
 /* Modo motor: botones más grandes */
@@ -327,10 +556,48 @@
   min-height: 50px;
 }
 
+.motor .story-confirm-btn {
+  min-height: 60px;
+  padding: 18px 22px;
+  font-size: 1.08rem;
+}
+
 .motor .tool-btn,
 .motor .nav-item,
-.motor .flow-back-btn {
-  min-height: 44px;
+.motor .flow-back-btn,
+.motor .chat-pill,
+.motor .chat-icon-btn,
+.motor .chat-sos-tel,
+.motor .chat-sos-close,
+.motor .chat-speak-btn,
+.motor .chat-slot-option,
+.motor .chat-slot-edit,
+.motor .chat-slot-done-btn,
+.motor .chat-menu button,
+.motor .chat-mobile-toast button,
+.motor .chat-quick-prompts .quick-prompt-btn {
+  min-height: 48px;
+}
+
+.motor .chat-pill,
+.motor .chat-icon-btn,
+.motor .chat-sos-close,
+.motor .chat-speak-btn,
+.motor .chat-slot-edit,
+.motor .chat-send-btn,
+.motor .chat-mic-btn {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.motor .chat-send-btn {
+  width: 48px;
+  height: 48px;
+}
+
+.motor .chat-mic-btn {
+  width: 52px;
+  height: 52px;
 }
 
 /* Sin movimiento (TEA) */
@@ -338,7 +605,23 @@
 .still .breathing-circle,
 .still .calm-orb span,
 .still .calm-orb svg.buddy,
-.still .calm-orb .buddy {
+.still .calm-orb .buddy,
+.still .story-loading,
+.still .story-loading *,
+.still .story-confirm-btn,
+.still .chat-avatar svg,
+.still .chat-row,
+.still .chat-typing i,
+.still .chat-mic-btn.rec::after,
+.still .chat-wave i,
+.still .chat-slot.is-flash,
+.still .chat-sent-icon,
+.still .chat-report,
+.still .chat-progress-bar {
   transition: none !important;
   animation: none !important;
+}
+
+.still .story-confirm-btn:hover {
+  transform: none !important;
 }

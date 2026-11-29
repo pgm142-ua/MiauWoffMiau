@@ -88,7 +88,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   2. **Dado** que se acumulan 2 o más registros de malestar sin causa definida en la misma franja o lugar durante una ventana de 7 días, **cuando** se evalúa el patrón (con permiso de envío o desde el historial compartido), **entonces** se genera una alerta de **patrón recurrente** para el equipo docente.
 
 ##### `US-ED-14` · Relato guiado del día con identificación de posibles causas mediante API de Google (Gemini)
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `PARA INICIAR` (extensión de `src/js/services/gemini.js`, `src/js/modules/flow.js` y `src/js/services/speech.js` para analizar el relato diario del alumno con discapacidad cognitiva) | **Asignado a:** pgm142-ua
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `Implementado` (`#screen-daily-story`, `src/js/modules/daily-story.js`, `src/js/services/gemini.js`, `src/js/services/speech.js`, `src/js/core/router.js`, `src/styles/components.css`, `src/styles/accessibility.css` y diccionarios `i18n`) | **Asignado a:** pgm142-ua
 - **Historia:** Como **estudiante con discapacidad cognitiva que puede contar lo que le ha pasado durante el día pero no identificar por sí solo si sufre acoso o cuál es la causa**, quiero explicar mi día por voz o texto sencillo para que la aplicación, mediante la API de Google (Gemini), identifique posibles causas, emociones y lugares de riesgo y me ayude a confirmarlos y avisar a un adulto.
 - **Criterios de aceptación:**
   1. **Dado** que accedo al flujo adaptado para alumnado con discapacidad cognitiva, **cuando** entro en la opción de contar mi día, **entonces** puedo relatar lo ocurrido mediante dictado por voz (Web Speech API) o texto libre sencillo con apoyo de Lectura Fácil y lectura en voz alta (TTS).
@@ -193,7 +193,7 @@ Este documento transforma el modelado del [Customer Journey](./CUSTOMER_JOURNEY.
   2. **Dado** que selecciono `victima` o `testigo`, **cuando** entro al chat o al cuestionario, **entonces** el mensaje de bienvenida (`chat_welcome_victim` / `chat_welcome_witness`) y el campo `#q-branch` se adaptan automáticamente a mi rol.
 
 ##### `US-ES-02` · Chatbot empático con texto, dictado por voz e IA segura gestionada en servidor
-- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `Parcial` (`#screen-no-adapted`, `src/js/modules/chat.js`, `src/js/services/gemini.js` funcionan con fallback offline y clave API introducida por el usuario en cliente) | **Asignado a:** Sin asignar
+- **Prioridad:** `Must` | **Release:** `R1` | **Estado actual:** `FINALIZADO` (`api/chat.js`, `api/_lib/chat-engine.js`, `#screen-no-adapted`, `src/js/modules/chat.js`, `src/js/services/gemini.js`, diccionarios `i18n` en 7 idiomas y `tests/us-es-02-chat.test.mjs`) | **Asignado a:** pgm142-ua
 - **Historia:** Como **estudiante que necesita desahogarse y orientarse**, quiero conversar por texto o dictado de voz con un asistente empático disponible 24/7 sin tener que configurar claves técnicas ni exponer mis datos, para aclarar qué me pasa y qué pasos seguir.
 - **Criterios de aceptación:**
   1. **Dado** que abro `#screen-no-adapted`, **cuando** escribo, uso uno de los 4 prompts rápidos o dicto con `#btn-chat-mic`, **entonces** recibo una respuesta breve, empática y con soporte de voz opcional (`#btn-toggle-auto-tts`).

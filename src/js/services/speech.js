@@ -75,6 +75,15 @@ function getButtonLabelElement(btn) {
   return span || btn;
 }
 
+function setChatMicVisual(active) {
+  const micBtn = $('btn-chat-mic');
+  if (micBtn) {
+    micBtn.classList.toggle('rec', active);
+    micBtn.setAttribute('aria-pressed', String(active));
+  }
+  $('chat-composer-field')?.classList.toggle('rec', active);
+}
+
 export function initSpeechRecognition() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micMap = {
@@ -84,19 +93,23 @@ export function initSpeechRecognition() {
     'btn-chat-mic': ['chat-input', 'mic_sample_chat'],
     'btn-voice-q': ['q-situation-text', 'mic_sample_q'],
     'btn-voice-diary': ['diary-desc', 'mic_sample_diary'],
+    'btn-voice-daily-story': ['daily-story-input', 'mic_sample_daily_story'],
   };
 
   Object.entries(micMap).forEach(([btnId, [inputId, sampleKey]]) => {
     on(btnId, () => {
       const btn = $(btnId);
       if (!btn) return;
+      const isChatMic = btnId === 'btn-chat-mic';
       const labelEl = getButtonLabelElement(btn);
       const origText = labelEl.textContent;
       const restoreLabel = () => {
         const key = labelEl.dataset?.i18n;
         labelEl.textContent = key ? t(key) : origText;
+        if (isChatMic) setChatMicVisual(false);
       };
       labelEl.textContent = t('mic_listening');
+      if (isChatMic) setChatMicVisual(true);
 
       const applyTranscript = (text, autoSendChat = false) => {
         restoreLabel();
@@ -105,7 +118,7 @@ export function initSpeechRecognition() {
           inputEl.value = text;
           inputEl.focus();
         }
-        if (btnId === 'btn-chat-mic' && autoSendChat) {
+        if (isChatMic && autoSendChat) {
           $('form-chat')?.requestSubmit();
         } else {
           message(t('mic_captured', { text }));
