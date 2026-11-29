@@ -7,7 +7,6 @@ import { $, all, on, show, visible } from '../core/dom.js';
 import { background, closeModal, go, openModal, visiblePage } from '../core/router.js';
 import { read, remove, save } from '../core/storage.js';
 import { abortGemini } from '../services/gemini.js';
-import { read, save } from '../core/storage.js';
 import { onLanguageChange, t } from '../services/i18n.js';
 import {
   abortSpeechRecognition,
@@ -46,28 +45,50 @@ const BODY_CLASS_TOGGLES = [
 ];
 
 let fontLevel = 0;
+let onboardingComplete = false;
 
-function persistPreferences() {
-  const preferences = {
-    fontLevel,
-    speechRate: $('gear-speech-rate')?.value || '1',
-    keyboardMenu: $('gear-keyboard-menu')?.checked ?? true,
-  };
-  ADAPTATION_TOGGLE_IDS.concat(['gear-voice-guide']).forEach((id) => {
-    if ($(id)) preferences[id] = $(id).checked;
-  });
-  save('preferences', preferences);
+function loadPreferences(profile) {
+  fontLevel = Number.isInteger(profile?.fontLevel) && FONT_SIZES[profile.fontLevel] ? profile.fontLevel : 0;
+  onboardingComplete = profile?.onboardingComplete === true;
+
+  for (const id of PROFILE_TOGGLE_IDS) {
+    const toggle = $(id);
+    if (toggle) {
+      const saved = profile?.toggles?.[id];
+      toggle.checked = typeof saved === 'boolean' ? saved : toggle.defaultChecked;
+    }
+  }
+
+  const rate = $('gear-speech-rate');
+  if (rate) {
+    rate.value = Array.from(rate.options).some((option) => option.value === profile?.speechRate)
+      ? profile.speechRate
+      : '1';
+  }
 }
 
-function restorePreferences() {
-  const preferences = read('preferences');
-  if (!preferences) return;
-  fontLevel = Number(preferences.fontLevel || 0);
-  if ($('gear-speech-rate')) $('gear-speech-rate').value = String(preferences.speechRate || '1');
-  if ($('gear-keyboard-menu')) $('gear-keyboard-menu').checked = preferences.keyboardMenu !== false;
-  Object.entries(preferences).forEach(([key, value]) => {
-    if (key.startsWith('gear-') && $(key)) $(key).checked = Boolean(value);
-  });
+function savePreferences() {
+  const toggles = Object.fromEntries(PROFILE_TOGGLE_IDS.map((id) => [id, Boolean($(id)?.checked)]));
+  save(PROFILE_KEY, {
+    fontLevel,
+    speechRate: $('gear-speech-rate')?.value,
+    toggles,
+    onboardingComplete,
+  }, DEVICE_STORAGE);
+}
+
+function updateModeRecommendations() {
+  const useCaa = Boolean($('gear-mute-mode')?.checked);
+  const useGuidedStory = Boolean($('gear-easy-read')?.checked || $('gear-reduced-motion')?.checked);
+  show('mode-caa', useCaa);
+  show('mode-guided-story', useGuidedStory);
+  show('mode-adapted-recommendation', useGuidedStory && !useCaa);
+  show('mode-guided-recommendation', useGuidedStory && !useCaa);
+}
+
+function isSupportActive(type) {
+  if (!$(SUPPORT_TOGGLE_IDS[type])?.checked) return false;
+  return type !== 'ciega' || (fontLevel >= 1 && Boolean($('gear-voice-guide')?.checked));
 }
 
 function extractReadableText(section) {
@@ -147,38 +168,44 @@ function applyPreferences() {
     countBadge.textContent = String(activeCount);
   }
   show('a11y-active-count', activeCount > 0);
-  persistPreferences();
+
+  all('[data-dis-type]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(isSupportActive(button.dataset.disType)));
+  });
+  updateModeRecommendations();
 }
 
-export function applyDisabilitySupport() {
-  const map = {
-    ciega: 'voice-guide',
-    sorda: 'deaf-mode',
-    muda: 'mute-mode',
-    intelectual: 'easy-read',
-    motora: 'motor-friendly',
-    tea: 'reduced-motion',
-  };
-
-  all('[data-dis-type][aria-pressed="true"]').forEach((btn) => {
-    const targetId = 'gear-' + map[btn.dataset.disType];
-    if ($(targetId)) $(targetId).checked = true;
-    if (btn.dataset.disType === 'ciega') {
-      fontLevel = Math.max(fontLevel, 1);
-    }
-  });
-
+function updatePreferences() {
   applyPreferences();
-  const mute = $('gear-mute-mode')?.checked;
-  const cognitive = $('gear-easy-read')?.checked;
-  const tea = $('gear-reduced-motion')?.checked;
-  if (mute) {
-    go('caa');
-  } else if (cognitive || tea) {
-    go('adapted-1');
-  } else {
-    go('1-role');
+  savePreferences();
+}
+
+export function chooseVoice(enabled) {
+  $('gear-voice-guide').checked = enabled;
+  updatePreferences();
+  go('0-disability');
+}
+
+export function startTalk() {
+  go(onboardingComplete ? '1-role' : '0-voice');
+}
+
+export function setDisabilitySupport(type, enabled) {
+  const toggle = $(SUPPORT_TOGGLE_IDS[type]);
+  if (!toggle || isSupportActive(type) === enabled) return;
+
+  toggle.checked = enabled;
+  if (type === 'ciega') {
+    $('gear-voice-guide').checked = enabled;
+    fontLevel = enabled ? Math.max(fontLevel, 1) : 0;
   }
+  updatePreferences();
+}
+
+export function finishAccessibilitySetup() {
+  onboardingComplete = true;
+  savePreferences();
+  go('1-role');
 }
 
 export function quickExit() {
@@ -198,7 +225,6 @@ export function quickExit() {
 }
 
 export function initAccessibility() {
-  restorePreferences();
   on('btn-safe-exit', quickExit);
   on('return-from-safe-exit', () => {
     const safeExit = $('safe-exit-screen');
