@@ -1383,12 +1383,30 @@
           <div class="form-group">
             <label for="parent-place" class="form-label">Lugar observado</label>
             <select id="parent-place" class="form-control">
+              <option value="">No lo sé / Desde casa</option>
               <option value="patio">Patio / Recreo</option>
               <option value="hallways">Pasillos / Baños</option>
               <option value="class">En clase</option>
+              <option value="Comedor">Comedor</option>
               <option value="digital">Móvil / Redes</option>
               <option value="entrance">Entrada / Salida</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="parent-routine" class="form-label">Momento aproximado</label>
+            <select id="parent-routine" class="form-control">
+              <option value="">No lo sé</option>
+              <option value="entrada">Entrada</option>
+              <option value="clase">Clase</option>
+              <option value="recreo">Recreo</option>
+              <option value="pasillo">Pasillo / Baño</option>
+              <option value="comedor">Comedor</option>
+              <option value="salida">Salida</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="parent-observed-date" class="form-label">Fecha observada (opcional)</label>
+            <input id="parent-observed-date" type="date" class="form-control" />
           </div>
           <div class="form-group">
             <label for="parent-recipient" class="form-label">Destinatario</label>
@@ -1765,6 +1783,12 @@
         <button type="button" class="chip-btn" data-teacher-filter="resuelto" aria-pressed="false" data-i18n="tp_filter_resolved">Resueltos</button>
       </div>
 
+      <form id="form-teacher-access" class="soft-box hidden">
+        <label for="teacher-access-code" class="form-label">Código de acceso docente</label>
+        <input id="teacher-access-code" type="password" class="form-control" required />
+        <button type="submit" class="btn btn-primary">Entrar al panel</button>
+        <p id="teacher-access-error" role="status"></p>
+      </form>
       <div id="teacher-inbox-list" class="teacher-inbox-list" aria-live="polite"></div>
 
       <div class="nav-actions">

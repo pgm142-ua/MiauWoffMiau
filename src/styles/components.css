@@ -2552,6 +2552,10 @@
   }
 }
 
+#form-teacher-access > button[type="submit"] {
+  margin-block-start: 0.75rem;
+}
+
 .record {
   background: var(--surface);
   box-shadow: var(--shadow);

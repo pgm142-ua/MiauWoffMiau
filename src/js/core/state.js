@@ -61,6 +61,8 @@ const defaultInbox = [
     place: 'patio',
     contextKey: 'tp_seed_3_ctx',
     context: 'Familia de Mateo (1.º ESO A)',
+    source: 'family',
+    routine: 'recreo',
     recipient: 'guidance',
     status: 'seguimiento',
     date: new Date(Date.now() - 86400000).toISOString(),

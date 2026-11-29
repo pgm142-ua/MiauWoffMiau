@@ -16,13 +16,14 @@ export function initParents() {
     const fullText = [...signals, note].filter(Boolean).join(' · ') || t('par_default_note');
 
     uiState.lastReport = t('par_report_prefix', { child, text: fullText });
-    const place = $('parent-place')?.value || 'patio';
+    const place = value('parent-place');
     const recipient = $('parent-recipient')?.value || 'guidance';
     const code = addNotice(
       uiState.lastReport,
       place,
       recipient,
-      t('par_context_fmt', { child })
+      t('par_context_fmt', { child }),
+      { source: 'family', routine: value('parent-routine'), observedDate: value('parent-observed-date') }
     );
     message(t('par_sent_toast'));
     put('last-family-safe-code', code);

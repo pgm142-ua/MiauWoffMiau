@@ -134,5 +134,5 @@ test('guided help route includes sensations, routine, and Yes/No/Unknown scenes'
   assert.equal((html.match(/data-guided-answer="no-lo-se"/gi) || []).length >= 5, true);
   assert.match(flowJs, /go\('guided-help'\)/);
   assert.match(flowJs, /btn-send-guided-help/);
-  assert.match(teacherJs, /Malestar sin causa definida/);
+  assert.match(teacherJs, /Malestar sin causa identificada/);
 });

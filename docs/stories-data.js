@@ -1,7 +1,7 @@
 // Archivo generado automáticamente por scripts/sync-stories-board.mjs
 // Fuente: docs/USER_STORIES.md — No editar manualmente.
 window.CONTIGO_STORIES_DATA = {
-  "generatedAt": "2026-11-28T12:06:30.312Z",
+  "generatedAt": "2026-11-29T10:55:10.527Z",
   "sourceFile": "docs/USER_STORIES.md",
   "epics": [
     {
@@ -177,8 +177,8 @@ window.CONTIGO_STORIES_DATA = {
       "actorPrefix": "US-PR",
       "priority": "Must",
       "release": "R1",
-      "status": "Parcial",
-      "statusDetail": "el panel distingue y marca prioridad crítica, pero faltan pistas corporales/rutina completas",
+      "status": "Implementado",
+      "statusDetail": "pistas estructuradas y pauta de acogida en la bandeja de la sesión",
       "assignee": "Copilot",
       "isAvailable": false,
       "story": "Como profesor, tutor u orientador que recibe un aviso donde el estudiante no supo explicar el porqué, quiero ver de forma estructurada sus pistas corporales, momento de la rutina, respuestas Sí/No/No sé e historial reciente, junto con una pauta clara de acogida sin interrogatorio, para ayudarlo a regularse y observar la situación real sin aumentar su bloqueo.",

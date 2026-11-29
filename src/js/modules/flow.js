@@ -41,15 +41,7 @@ function choose(button) {
     case 'choose-user-type':
       state.role = val;
       if ($('q-user-type')) $('q-user-type').value = val;
-      if (val === 'profesor') {
-        const access = window.prompt('Código de acceso docente (demo: CONTIGO)');
-        if (access !== 'CONTIGO') {
-          message('Acceso no válido. Solo el personal autorizado puede entrar.');
-          return;
-        }
-        sessionStorage.setItem('contigo.staffRole', 'docente');
-        return go('teacher-panel');
-      }
+      if (val === 'profesor') return go('teacher-panel');
       if (val === 'padres') return go('parents');
       return go('2-mode');
     case 'choose-mode':
@@ -62,16 +54,16 @@ function choose(button) {
       if (val === 'ayuda-inmediata') {
         const code = addNotice(
           'Ayuda inmediata: estudiante mal y no sabe explicar por qué.',
-          state.place || 'patio',
+          '',
           'guidance',
           'Ayuda inmediata',
-          { priority: 'critica', contextKey: 'role_victim' }
+          { priority: 'critica', contextKey: 'role_victim', structuredHelp: true }
         );
         uiState.lastReport = 'Ayuda inmediata sin causa definida';
+        go('adapted-3');
         put('adapted-safe-code', code);
         show('adapted-sent-confirm', true);
         say(t('ad3_sent_spoken'));
-        go('adapted-3');
         return;
       }
       return go(state.mode === 'adaptado' ? 'adapted-1' : 'no-adapted');
@@ -220,27 +212,40 @@ export function initFlow() {
       'movil-mensajes': 'Problema por móvil o mensajes',
     };
     const answerLabels = { si: 'Sí', no: 'No', 'no-lo-se': 'No lo sé' };
-    const sensations = guidedReport.sensations
-      .map((value) => sensationLabels[value] || value)
-      .join(', ') || 'No indicada';
+    const sensations = guidedReport.sensations.map((value) => sensationLabels[value] || value);
     const scenes = Object.entries(guidedReport.scenes)
-      .map(([scene, answer]) => `${sceneLabels[scene] || scene}: ${answerLabels[answer] || answer}`)
-      .join(' · ') || 'No respondida';
-    const routine = guidedReport.routine || 'No lo sabe';
+      .map(([scene, answer]) => ({
+        question: sceneLabels[scene] || scene,
+        answer: answerLabels[answer] || answer,
+      }));
+    const routine = guidedReport.routine;
+    const routineLabel = all('[data-guided-routine]')
+      .find((button) => button.dataset.guidedRoutine === routine)?.textContent.trim();
+    const placeByRoutine = {
+      entrada: 'entrance', clase: 'class', recreo: 'patio', pasillo: 'hallways',
+      comedor: 'Comedor', salida: 'entrance',
+    };
 
     uiState.lastReport =
       'Malestar sin causa definida · ' +
-      `Señales: ${sensations} · Rutina: ${routine} · Escenas: ${scenes}`;
+      `Señales: ${sensations.join(', ') || 'No indicadas'} · Rutina: ${routineLabel || 'No indicada'} · ` +
+      `Escenas: ${scenes.map(({ question, answer }) => `${question}: ${answer}`).join(' · ') || 'Sin respuestas'}`;
     const code = addNotice(
       uiState.lastReport,
-      state.place || 'patio',
+      placeByRoutine[routine] || '',
       'guidance',
       'Estudiante con discapacidad · Sin causa definida',
-      { priority: 'normal', structuredHelp: true }
+      { structuredHelp: true, guidedDetails: { sensations, routineLabel, scenes }, routine }
     );
+    guidedReport.sensations = [];
+    guidedReport.routine = '';
+    guidedReport.scenes = {};
+    all('#screen-guided-help [aria-pressed="true"]').forEach((button) =>
+      button.setAttribute('aria-pressed', 'false')
+    );
+    go('adapted-3');
     put('adapted-safe-code', code);
     show('adapted-sent-confirm', true);
     say(t('ad3_sent_spoken'));
-    go('adapted-3');
   });
 }
