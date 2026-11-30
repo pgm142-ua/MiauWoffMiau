@@ -16,7 +16,7 @@ const FLOW_STEPS = {
   'adapted-3': { current: 3, total: 3 },
   'daily-story': { current: 2, total: 3 },
   'guided-help': { current: 2, total: 3 },
-  'safe-status': { current: 1, total: 1 },
+  'safe-status': { current: 1, total: 1, labelKey: 'safe_badge' },
 };
 
 const NAV_TAB_MAP = {
@@ -95,9 +95,8 @@ function updateProgressLabel() {
   show('flow-bar', Boolean(stepInfo));
   if (!stepInfo) return;
 
-  const vp = visiblePage();
-  const badgeText = vp?.querySelector('.step-badge')?.innerText;
-  put('progress-label', badgeText || t('step_progress', stepInfo));
+  const label = stepInfo.labelKey ? t(stepInfo.labelKey) : t('step_progress', stepInfo);
+  put('progress-label', label);
 
   const progressBar = $('progress-bar');
   if (progressBar) {

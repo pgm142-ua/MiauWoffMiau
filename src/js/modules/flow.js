@@ -237,13 +237,20 @@ export function initFlow() {
   });
 
   submit('form-dis-detail-text', () => {
-    const normalized = value('input-dis-detail')
+    const normalizeText = (text) => String(text || '')
       .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[١-٦]/g, (d) => String('١٢٣٤٥٦'.indexOf(d) + 1));
-    const parts = normalized.split(/[\s,;،]+/);
-    const matches = all('[data-dis-type]').filter(
-      (btn) => parts.includes(btn.dataset.key) || parts.includes(btn.dataset.disType)
-    );
+    const normalized = normalizeText(value('input-dis-detail'));
+    const parts = normalized.split(/[\s,;،]+/).filter(Boolean);
+    const matches = all('[data-dis-type]').filter((btn) => {
+      if (parts.includes(btn.dataset.key) || parts.includes(btn.dataset.disType)) return true;
+      const titleWords = normalizeText(btn.querySelector('.check-title')?.textContent)
+        .split(/[\s,;،/]+/)
+        .filter((w) => w.length >= 3);
+      return titleWords.some((w) => parts.includes(w));
+    });
     if (!matches.length) return message(t('flow_dis_error'));
     matches.forEach((btn) => setDisabilitySupport(btn.dataset.disType, true));
     finishAccessibilitySetup();
